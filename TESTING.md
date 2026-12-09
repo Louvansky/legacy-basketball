@@ -44,3 +44,23 @@ The balance suite simulated each of the six matchups at each level with seeds 0�
 Two professional games reached multiple overtimes. Means were within the suite's development target bands. Harbor was the strongest and Mesa the weakest roster in the catalog. That pairing is still lopsided, especially in college. The scoring tails are wide, and the bands are initial tuning targets. The engine still needs calibration against representative basketball data and more roster styles.
 
 Headless Chrome passed at 1440 and 320 CSS pixels. The checks covered navigation from the homepage, level and team selection, duplicate team feedback, repeat seed results, period and player tables, API error display and no page overflow.
+
+## Rotations and Simulation Lab balancing
+
+The updated suite passed all eight tests on Node.js 22.22.0. It checked 3,600 games across the same six matchups per level and seeds 0–199, with home court alternating. Every game reconciled five-player floor time, period scores, player stats and plus/minus. It also verified distinct roster names, seeded reproducibility, foul trouble, close-game and blowout lineups, and the consistency of single-game and batch API results.
+
+| Level | Mean points per team | Harbor wins vs. Mesa | Top starter / other starters / sixth man / last reserve minutes | DNPs | Overtime games |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| High school | 61.6 | 185/200 | 25.8 / 22.3 / 15.8 / 1.9 | 1,022 | 22 |
+| College | 77.2 | 191/200 | 33.1 / 27.6 / 18.4 / 2.6 | 945 | 15 |
+| Professional | 110.4 | 158/200 | 39.2 / 32.7 / 23.4 / 3.1 | 839 | 20 |
+
+The DNP totals each cover 24,000 player-game slots. Mean minutes include DNPs. Harbor's focal scorer ranged from 0–31 points in high school, 2–33 in college and 8–62 in professional games. That scorer shot below 35% on at least five field-goal attempts in 166, 147 and 95 of Harbor's 600 games at each level, respectively.
+
+Primary scorers attempted 16.1–22.0 shots per 36 minutes across the three levels, compared with 5.6–8.5 for defensive specialists. Floor generals averaged 9.8–12.8 assists per 36, compared with 3.2–3.6 for scoring guards. Rim protectors grabbed more rebounds and blocked more shots than the comparison guard archetypes. Isolated runs of 60 seeds per attribute setting confirmed that higher three-point ratings improved volume and accuracy, higher passing improved assists, higher rebounding improved boards and higher defense reduced opponent scoring.
+
+API integration exercised all three batch sizes, seed wraparound, invalid requests and the concurrent-batch limit. The 1,000-game local API run with a competing request took about 1.2 seconds. This is a local measurement.
+
+College's strongest-versus-weakest matchup remains lopsided. Assist rates for floor generals and the tails of the scoring distributions still need calibration with representative basketball data. Substitutions and clock events are approximated at possession boundaries, with foul-out replacements during continuations.
+
+Headless Chrome passed at 1440 and 320 CSS pixels. It verified homepage navigation, pregame comparisons, player profiles, repeated single-game seeds, plus/minus and DNP display, all three batch sizes, duplicate-team feedback and no horizontal page overflow. Live Vercel batch timing was not measured.

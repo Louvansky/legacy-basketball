@@ -1,11 +1,11 @@
-function element(tag, text, className) {
+export function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
   if (className) node.className = className;
   return node;
 }
 
-function tablePanel(title, headings, rows) {
+export function tablePanel(title, headings, rows) {
   const section = element('section', undefined, 'lab-panel');
   const scroll = element('div', undefined, 'table-scroll');
   scroll.tabIndex = 0;
@@ -32,7 +32,7 @@ function tablePanel(title, headings, rows) {
   return section;
 }
 
-const percent = (value) => value === null ? '—' : `${value.toFixed(1)}%`;
+export const percent = (value) => value === null ? '—' : `${value.toFixed(1)}%`;
 const minutes = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const statHeaders = ['PTS', 'FG', 'FG%', '2P%', '3P', '3P%', 'FT', 'FT%', 'OREB', 'DREB', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF'];
 
@@ -68,9 +68,11 @@ export function renderGame(container, game) {
     ]),
     tablePanel('Team statistics', ['Team', 'POSSESSIONS', ...statHeaders],
       teams.map((team) => [team.name, team.possessions, ...statColumns(team)])),
-    ...teams.map((team) => tablePanel(`${team.name} box score`, ['Player', 'POS', 'MIN', ...statHeaders],
+    ...teams.map((team) => tablePanel(`${team.name} box score`, ['Player', 'POS', 'MIN', '+/−', ...statHeaders],
       team.players.map((player) => [
-        player.name, player.position, minutes(player.seconds), ...statColumns(player),
+        player.name, player.position, player.dnp ? 'DNP' : minutes(player.seconds),
+        player.dnp ? '—' : (player.plusMinus > 0 ? `+${player.plusMinus}` : player.plusMinus),
+        ...statColumns(player),
       ]))),
   );
 }

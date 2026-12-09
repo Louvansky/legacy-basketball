@@ -1,65 +1,12 @@
 import { clamp, integer, seededRandom } from './random.js';
-import { POSITIONS } from './player.js';
+import { makeSide, tick, updateLineup } from './rotation.js';
 import { RULES } from './rules.js';
 import { playPossession, shootingPercentages } from './possession.js';
-import { emptyStats, totalStats } from './stats.js';
-
-function makeSide(team, home, random) {
-  const targets = new Map(team.rotation.map(({ playerId, minutes }) => [playerId, minutes * 60]));
-  return {
-    team, home, periodFouls: 0, possessions: 0,
-    // A modest game-to-game shooting swing shared across a team's possessions.
-    shootingForm: (random() + random() - 1) * 0.065,
-    players: team.roster.map((player) => ({
-      player, stats: emptyStats(), fatigue: player.fatigue, target: targets.get(player.id),
-    })),
-    lineup: [],
-  };
-}
-
-function selectLineup(side, clock, regulation, rules) {
-  const available = side.players.filter(({ stats }) => stats.fouls < rules.foulLimit);
-  if (available.length < 5) {
-    // Keep five on court in the exceptional case where the roster is exhausted.
-    const fouledOut = side.players.filter(({ stats }) => stats.fouls >= rules.foulLimit);
-    available.push(...fouledOut.sort((a, b) => a.stats.fouls - b.stats.fouls).slice(0, 5 - available.length));
-    side.emergencyLineup = true;
-  }
-  const priority = (entry, position) => {
-    const { player, stats, target, fatigue } = entry;
-    const fit = player.primaryPosition === position ? 78 : player.secondaryPosition === position ? 43 : 0;
-    if (clock === 0) return fit + (side.team.startingLineup.includes(player.id) ? 40 : 0);
-    if (clock >= regulation) return fit + player.overall - fatigue * 0.9;
-    const due = target * (clock / regulation) - stats.seconds;
-    return fit + clamp(due / 4, -37, 37) + player.overall * 0.18 - fatigue * 0.65;
-  };
-  side.lineup = POSITIONS.map((position) => {
-    const player = available.reduce((best, candidate) =>
-      priority(candidate, position) > priority(best, position) ? candidate : best);
-    available.splice(available.indexOf(player), 1);
-    return player;
-  });
-}
-
-function tick(side, seconds) {
-  for (const entry of side.players) {
-    if (side.lineup.includes(entry)) {
-      entry.stats.seconds += seconds;
-      entry.fatigue += seconds * (1.24 - entry.player.attributes.stamina / 125) / 31;
-    } else {
-      entry.fatigue -= seconds / 53;
-    }
-    entry.fatigue = clamp(entry.fatigue, 0, 100);
-  }
-}
-
-function score(side) {
-  return side.players.reduce((total, { stats }) => total + stats.points, 0);
-}
+import { totalStats } from './stats.js';
 
 function resultFor(side) {
-  const players = side.players.map(({ player, stats }) => ({
-    id: player.id, name: player.name, position: player.primaryPosition, starter: side.team.startingLineup.includes(player.id),
+  const players = side.players.map(({ player, stats, plusMinus, played, starter }) => ({
+    id: player.id, name: player.name, position: player.primaryPosition, starter, role: player.roleLabel, dnp: !played, plusMinus,
     ...stats, percentages: shootingPercentages(stats),
   }));
   const stats = totalStats(players);
@@ -100,8 +47,9 @@ export function simulateGame(home, away, { level, seed, rules = RULES[level] }) 
       const left = trips - trip;
       const seconds = left === 1 ? remaining :
         clamp(Math.round(remaining / left * (0.69 + random() * 0.62)), 1, remaining - left + 1);
-      const refresh = () => sides.forEach((side) => selectLineup(side, elapsed, regulation, rules));
-      refresh();
+      for (const [index, side] of sides.entries()) {
+        updateLineup(side, elapsed, regulation, side.points - sides[1 - index].points, rules.foulLimit, trip === 0);
+      }
       const attack = sides[possessionIndex % 2];
       const defense = sides[(possessionIndex + 1) % 2];
       // Floor time and fatigue are charged to the five players who began the trip.
@@ -111,12 +59,13 @@ export function simulateGame(home, away, { level, seed, rules = RULES[level] }) 
       attack.possessions++;
       playPossession(attack, defense, rules, number, random, () => {
         if (defense.lineup.some(({ stats }) => stats.fouls === rules.foulLimit)) {
-          selectLineup(defense, elapsed, regulation, rules);
+          updateLineup(defense, elapsed, regulation, defense.points - attack.points, rules.foulLimit, true);
+          tick(defense, 0);
         }
       });
       possessionIndex++;
     }
-    const totals = sides.map(score);
+    const totals = sides.map(({ points }) => points);
     periods.push({
       label: overtime ? `OT${number - rules.periods}` : `${rules.periods === 2 ? 'H' : 'Q'}${number}`,
       home: totals[0] - previous[0], away: totals[1] - previous[1],

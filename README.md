@@ -19,12 +19,13 @@ Open http://localhost:3000. Use `npm run dev` to restart the server when JavaScr
 
 ## Simulation Lab
 
-Open [Simulation Lab](http://localhost:3000/simulation-lab.html) after starting the server. Select a level and two fictional teams. Enter a seed to replay a matchup on the same engine version, or leave it empty to generate a seed. Results include period scores, box scores, team totals and player of the game.
+Open [Simulation Lab](http://localhost:3000/simulation-lab.html) after starting the server. Select a level and two fictional teams. Enter a seed to replay a matchup on the same engine version, or leave it empty to generate a seed. Compare the teams' offense, defense, pace, coaching and chemistry before tip-off. Open player profiles to see an archetype, role, overall rating and attributes. Single-game results include period scores, player plus/minus, DNPs, team totals and player of the game. Select 10, 100 or 1,000 games to compare win rates, pooled shooting percentages, team averages and player averages per appearance.
 
 ### Simulation API
 
-- `GET /api/teams` returns the competition rules and team summaries grouped by level. It excludes internal player data such as potential.
+- `GET /api/teams` returns competition rules, supported batch sizes, and team summaries with public player profiles grouped by level. Hidden potential remains server-side.
 - `POST /api/simulate` accepts a JSON object with distinct `homeTeamId` and `awayTeamId` from the team catalog, a `level` of `highSchool`, `college` or `pro`, and an optional unsigned 32-bit integer `seed`.
+- `POST /api/simulate/batch` accepts the same matchup plus a numeric `count` of 10, 100 or 1000. Each successive game increments the starting seed with 32-bit wraparound. The selected home team stays home. The endpoint returns aggregate results, accepts one active batch per server instance and applies a 10-second processing deadline.
 
 ```sh
 curl http://localhost:3000/api/simulate \
@@ -38,7 +39,7 @@ The response includes the actual seed, rules, duration in seconds, period scores
 
 `src/simulation/` contains seeded roster generation, position-based ratings, competition rules, possessions and box-score aggregation. Player heights are in inches and weights are in pounds. The game runner uses fresh runtime state for every game. It returns stats without writing standings, player history or saves. Hidden potential and development traits are data for future progression systems.
 
-The rules are presets for balancing fictional teams. Clock time is allocated at the possession level, rotation minutes are targets, and an emergency lineup can retain a fouled-out player if a team drops below five eligible players. Detailed clock management, tactical substitutions and calibrated real-world distributions are future work.
+The rules are presets for balancing fictional teams. Clock time is allocated at the possession level, rotation minutes are targets and substitutions are evaluated at possession boundaries and after foul-outs. Role, positional fit, stamina, form, foul trouble and score context shape lineup selection. Plus/minus credits the five players on court for each scoring event. An emergency lineup can retain a fouled-out player if a team drops below five eligible players. Detailed clock management, scheme-specific matchups and calibrated real-world distributions are future work.
 
 ## Deploy on Vercel Hobby
 

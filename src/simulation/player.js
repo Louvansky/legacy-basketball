@@ -1,3 +1,4 @@
+import { playerNamer } from './names.js';
 import { clamp, integer } from './random.js';
 import { emptyStats } from './stats.js';
 
@@ -34,8 +35,6 @@ const OPTIONS = {
 
 const SIZE = { PG: [72, 76, 178], SG: [75, 79, 196], SF: [77, 82, 210], PF: [79, 84, 229], C: [81, 87, 245] };
 const AGES = { highSchool: [15, 18], college: [18, 23], pro: [19, 35] };
-const FIRST = ['Amari', 'Eli', 'Isaiah', 'Mateo', 'Jalen', 'Devin', 'Miles', 'Darius', 'Micah', 'Julian', 'Andre', 'Nico'];
-const LAST = ['Hayes', 'Reed', 'Navarro', 'Walker', 'Kim', 'Bennett', 'Cole', 'Lawson', 'Brooks', 'Ellis', 'Price', 'Mercer'];
 const HOMETOWNS = ['Newark, NJ', 'Baltimore, MD', 'Detroit, MI', 'Austin, TX', 'Oakland, CA', 'Memphis, TN', 'Raleigh, NC'];
 
 export function overallRating(position, attributes) {
@@ -44,7 +43,7 @@ export function overallRating(position, attributes) {
     weights.reduce((sum, weight) => sum + weight, 0));
 }
 
-export function generatePlayer({ id, teamId, level, position, talent = 67, random }) {
+export function generatePlayer({ id, teamId, level, position, talent = 67, random, nextName = playerNamer(random) }) {
   const index = POSITIONS.indexOf(position);
   const pick = (items) => items[integer(random, 0, items.length - 1)];
   const archetype = pick(OPTIONS[position]);
@@ -67,7 +66,7 @@ export function generatePlayer({ id, teamId, level, position, talent = 67, rando
   const upside = random() < 0.045 ? integer(random, 13, 22) : integer(random, 0, age < 23 ? 10 : 5);
 
   return {
-    id, name: `${pick(FIRST)} ${pick(LAST)}`, age, height, weight, hometown: pick(HOMETOWNS),
+    id, name: nextName(), age, height, weight, hometown: pick(HOMETOWNS),
     primaryPosition: position, secondaryPosition: POSITIONS[index === 0 ? 1 : index === 4 ? 3 : index + (random() < 0.5 ? -1 : 1)],
     archetype, overall, potential: clamp(overall + upside, overall, 99), attributes,
     workEthic: integer(random, 45, 94), consistency: integer(random, 45, 90), durability: integer(random, 55, 96),

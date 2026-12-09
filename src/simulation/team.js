@@ -1,3 +1,5 @@
+import { playerNamer } from './names.js';
+import { assignRoles } from './roles.js';
 import { generatePlayer, POSITIONS } from './player.js';
 import { integer, seededRandom } from './random.js';
 import { RULES } from './rules.js';
@@ -10,16 +12,25 @@ const CLUBS = [
   { id: 'mesa', name: 'Mesa Valley Suns', talent: 65, style: 'transition', pace: 4 },
 ];
 
-export function generateTeam(club, level, seed) {
+export function generateTeam(club, level, seed, nextName = playerNamer(seededRandom(seed ^ 0x1cda5))) {
   const random = seededRandom(seed);
-  const roster = POSITIONS.flatMap((position) => [0, 1].map((depth) => generatePlayer({
+  const depthChart = POSITIONS.flatMap((position) => [0, 1].map((depth) => generatePlayer({
     id: `${level}-${club.id}-${position}-${depth}`, teamId: club.id, level, position,
-    talent: club.talent - depth * 5, random,
+    talent: club.talent - depth * 5, random, nextName,
   })).sort((a, b) => b.overall - a.overall));
-  const startingLineup = roster.filter((_, index) => index % 2 === 0).map(({ id }) => id);
+  const startingLineup = depthChart.filter((_, index) => index % 2 === 0).map(({ id }) => id);
+  const roster = assignRoles(depthChart, startingLineup, level);
   const minutes = RULES[level].periods * RULES[level].periodMinutes;
-  const rotation = roster.map(({ id }, index) => ({
-    playerId: id, position: POSITIONS[Math.floor(index / 2)], minutes: minutes * (index % 2 === 0 ? 0.68 : 0.32),
+  const coaching = integer(random, 66, 84);
+  const chemistry = integer(random, 65, 84);
+  const depthPreference = integer(random, -8, 8);
+  const shares = [0.86, 0.78, 0.73, 0.68, 0.65, 0.5, 0.38, 0.28, 0.13, 0.01];
+  const weights = roster.map((player, index) => shares[index] *
+    (1 + (index < 5 ? -1 : 2) * depthPreference / 100 +
+      (player.role === 'superstar' ? 0.08 : player.role === 'allStar' ? 0.04 : 0)));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const rotation = roster.map(({ id, primaryPosition }, index) => ({
+    playerId: id, position: primaryPosition, minutes: 5 * minutes * weights[index] / total,
   }));
   const rating = (keys) => Math.round(roster.reduce((sum, { attributes }) =>
     sum + keys.reduce((total, key) => total + attributes[key], 0), 0) / (roster.length * keys.length));
@@ -28,7 +39,7 @@ export function generateTeam(club, level, seed) {
     id: club.id, name: club.name, level, roster, startingLineup, rotation,
     offense: rating(['finishing', 'midrange', 'threePoint', 'handling', 'passing']),
     defense: rating(['interiorDefense', 'perimeterDefense', 'rebounding', 'iq']),
-    chemistry: integer(random, 65, 84), coaching: integer(random, 66, 84),
+    chemistry, coaching, depthPreference,
     pace: RULES[level].expectedPace + club.pace, style: club.style,
     wins: 0, losses: 0, stats: emptyStats(),
   };
@@ -36,5 +47,6 @@ export function generateTeam(club, level, seed) {
 
 export function testTeams(level) {
   const offset = Object.keys(RULES).indexOf(level) * 100;
-  return CLUBS.map((club, index) => generateTeam(club, level, 1257 + index * 23 + offset));
+  const nextName = playerNamer(seededRandom(11235 + offset));
+  return CLUBS.map((club, index) => generateTeam(club, level, 1257 + index * 23 + offset, nextName));
 }

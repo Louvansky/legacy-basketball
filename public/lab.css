@@ -3,13 +3,14 @@
 .lab h1 em { display: inline; }
 .lab-intro { color: var(--muted); margin-block: 1rem 1.75rem; }
 .lab-form, .scoreboard, .lab-panel { border: 1px solid var(--line); background: var(--panel); padding: clamp(.85rem, 2vw, 1.4rem); }
-.lab-form { display: grid; grid-template-columns: 1fr 1fr 1fr .9fr auto; gap: .85rem; align-items: end; }
+.lab-form { display: grid; grid-template-columns: 1fr 1fr 1fr .8fr .66fr auto; gap: .85rem; align-items: end; }
 .lab-form label { display: grid; gap: .35rem; color: var(--muted); font-size: .85rem; font-weight: 650; min-width: 0; }
 .lab-form :is(select, input) { width: 100%; min-height: 2.8rem; border: 1px solid #62584a; border-radius: 0; padding: .5rem; background: var(--background); color: var(--text); font: inherit; }
 .lab-form button { min-height: 2.8rem; border: 0; font: inherit; font-weight: 800; cursor: pointer; justify-content: center; }
 .lab-form button:disabled { opacity: .58; cursor: default; }
 .lab :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .lab-status { margin-block: .7rem; color: var(--gold); min-height: 1.55em; }
+#pregame:not(:empty) { margin-bottom: 1rem; }
 #game-results { display: grid; gap: 1rem; }
 .scoreboard { border-top: 2px solid var(--gold); }
 .score-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
@@ -33,3 +34,13 @@
 @media (max-width: 32rem) {
   .lab-form { grid-template-columns: 1fr; }
 }
+
+.lab details { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .65rem; }
+.lab summary { color: var(--gold); cursor: pointer; font-weight: 700; }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.profile-grid label { display: grid; gap: .35rem; margin-block: .8rem; }
+.profile-grid select { min-height: 2.4rem; width: 100%; font: inherit; padding-inline: .4rem; }
+.profile-meta { color: var(--muted); margin-top: .3rem; }
+.profile-attributes { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .3rem .65rem; margin-bottom: 0; font-size: .83rem; }
+.profile-attributes div { display: flex; justify-content: space-between; gap: .25rem; border-bottom: 1px solid var(--line); }
+.profile-attributes dd { margin: 0; color: var(--gold); }

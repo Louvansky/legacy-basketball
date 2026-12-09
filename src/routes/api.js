@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { json, Router } from 'express';
+import { BATCH_SIZES, simulateBatch } from '../simulation/batch.js';
 import { simulateGame } from '../simulation/game.js';
 import { RULES } from '../simulation/rules.js';
 import { testTeams } from '../simulation/team.js';
@@ -18,18 +19,30 @@ api.route('/health')
     response.set('Allow', 'GET, HEAD').status(405).json({ error: 'Use GET to check service health.' });
   });
 
+const batchTimeoutMs = 10000;
+let batchRunning = false;
 const catalog = new Map(Object.keys(RULES).map((level) => [level, testTeams(level)]));
 
 api.get('/teams', (_request, response) => {
   response.json({
     levels: Object.entries(RULES).map(([id, rules]) => ({ id, ...rules })),
+    batchSizes: BATCH_SIZES,
     teams: Object.fromEntries([...catalog].map(([level, teams]) => [
-      level, teams.map(({ id, name, offense, defense, pace, style }) => ({ id, name, offense, defense, pace, style })),
+      level, teams.map(({ id, name, offense, defense, pace, style, roster, startingLineup, coaching, chemistry }) => ({
+        id, name, offense, defense, pace, style, coaching, chemistry,
+        roster: roster.map(({ id, name, age, height, weight, hometown, primaryPosition, secondaryPosition,
+          archetype, overall, roleLabel, attributes }) => ({
+          id, name, age, height, weight, hometown, primaryPosition, secondaryPosition, archetype,
+          overall, role: roleLabel, attributes, starter: startingLineup.includes(id),
+        })),
+      })),
     ])),
   });
 });
 
-api.post('/simulate', json({ limit: '4kb' }), (request, response) => {
+const parseSimulation = json({ limit: '4kb' });
+
+function validateMatchup(request, response, next) {
   if (!request.is('application/json')) {
     return response.status(415).json({ error: 'Send the simulation request as application/json.' });
   }
@@ -53,7 +66,43 @@ api.post('/simulate', json({ limit: '4kb' }), (request, response) => {
   if (seed !== undefined && (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff)) {
     return response.status(400).json({ error: 'The seed must be a whole number between 0 and 4294967295.' });
   }
-  response.json(simulateGame(home, away, { level, seed: seed ?? randomBytes(4).readUInt32LE() }));
+  response.locals.matchup = { home, away, level, seed: seed ?? randomBytes(4).readUInt32LE() };
+  next();
+}
+
+api.post('/simulate', parseSimulation, validateMatchup, (_request, response) => {
+  const { home, away, level, seed } = response.locals.matchup;
+  response.json(simulateGame(home, away, { level, seed }));
+});
+
+api.post('/simulate/batch', parseSimulation, validateMatchup, async (request, response) => {
+  const { count } = request.body;
+  if (!BATCH_SIZES.includes(count)) {
+    return response.status(400).json({ error: 'Choose a batch of 10, 100 or 1,000 games.' });
+  }
+  if (batchRunning) {
+    return response.set('Retry-After', '2').status(429).json({ error: 'A batch is already running. Try again shortly.' });
+  }
+
+  const controller = new AbortController();
+  const deadline = AbortSignal.timeout(batchTimeoutMs);
+  const signal = AbortSignal.any([controller.signal, deadline]);
+  const disconnect = () => controller.abort();
+  response.once('close', disconnect);
+  batchRunning = true;
+  try {
+    const { home, away, level, seed } = response.locals.matchup;
+    const batch = await simulateBatch(home, away, { level, seed, count, signal });
+    if (!signal.aborted) response.json(batch);
+  } catch (error) {
+    if (!signal.aborted) throw error;
+  } finally {
+    batchRunning = false;
+    response.off('close', disconnect);
+  }
+  if (deadline.aborted && !response.destroyed && !response.headersSent) {
+    response.status(503).json({ error: 'The batch reached the time limit. Try a smaller batch.' });
+  }
 });
 
 api.use((error, _request, response, next) => {

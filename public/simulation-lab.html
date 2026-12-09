@@ -25,10 +25,12 @@
       <label>Away team<select id="away-team" required></select></label>
       <label>Home team<select id="home-team" required></select></label>
       <label>Seed (optional)<input id="seed" type="number" min="0" max="4294967295" step="1" placeholder="Random seed"></label>
+      <label><span id="game-count-label">Games</span><select id="game-count" aria-labelledby="game-count-label"><option value="1">1 game</option></select></label>
       <button class="button" type="submit" disabled>Simulate game</button>
     </form>
     <p id="lab-status" class="lab-status" role="status"></p>
     <noscript><p>Enable JavaScript to run a simulation.</p></noscript>
+    <div id="pregame"></div>
     <div id="game-results"></div>
   </main>
   <footer class="shell site-footer">LEGACY Basketball</footer>

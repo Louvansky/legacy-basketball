@@ -1,3 +1,5 @@
+import { renderBatch } from './components/batch-results.js';
+import { renderPregame } from './components/pregame.js';
 import { renderGame } from './components/game-results.js';
 
 const form = document.querySelector('#game-form');
@@ -8,6 +10,8 @@ const seed = document.querySelector('#seed');
 const status = document.querySelector('#lab-status');
 const submit = form.querySelector('button');
 const results = document.querySelector('#game-results');
+const pregame = document.querySelector('#pregame');
+const gameCount = document.querySelector('#game-count');
 
 async function request(path, options) {
   const response = await fetch(path, options);
@@ -31,8 +35,22 @@ async function load() {
     const catalog = await request('/api/teams');
     level.replaceChildren(...catalog.levels.map(({ id, label }) => new Option(label, id)));
     level.value = 'pro';
+    const compare = () => {
+      const teams = catalog.teams[level.value];
+      renderPregame(pregame, teams.find(({ id }) => id === away.value), teams.find(({ id }) => id === home.value));
+    };
+    for (const count of catalog.batchSizes) gameCount.add(new Option(`${count.toLocaleString()} games`, count));
+    gameCount.addEventListener('change', () => {
+      submit.textContent = gameCount.value === '1' ? 'Simulate game' : 'Run batch';
+    });
     updateTeamOptions(catalog);
-    level.addEventListener('change', () => updateTeamOptions(catalog));
+    compare();
+    level.addEventListener('change', () => {
+      updateTeamOptions(catalog);
+      compare();
+    });
+    home.addEventListener('change', compare);
+    away.addEventListener('change', compare);
     submit.disabled = false;
     status.textContent = '';
   } catch {
@@ -46,23 +64,33 @@ form.addEventListener('submit', async (event) => {
     status.textContent = 'Choose two different teams before simulating.';
     return;
   }
-  submit.disabled = true;
-  status.textContent = 'Simulating game…';
+  for (const control of form.elements) control.disabled = true;
+  results.setAttribute('aria-busy', 'true');
+  const count = Number(gameCount.value);
+  const isBatch = count > 1;
+  status.textContent = isBatch ? `Simulating ${count.toLocaleString()} games…` : 'Simulating game…';
   results.replaceChildren();
   try {
     const payload = { level: level.value, homeTeamId: home.value, awayTeamId: away.value };
     if (seed.value !== '') payload.seed = seed.valueAsNumber;
-    const game = await request('/api/simulate', {
+    if (isBatch) payload.count = count;
+    const result = await request(isBatch ? '/api/simulate/batch' : '/api/simulate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
     });
-    renderGame(results, game);
-    status.textContent = `Game complete. ${game.summary}`;
+    if (isBatch) {
+      renderBatch(results, result);
+      status.textContent = `Batch complete. ${result.count.toLocaleString()} games simulated.`;
+    } else {
+      renderGame(results, result);
+      status.textContent = `Game complete. ${result.summary}`;
+    }
   } catch (error) {
     status.textContent = error instanceof SyntaxError || error instanceof TypeError
       ? 'Could not reach the simulation service. Try again in a moment.'
       : error.message;
   } finally {
-    submit.disabled = false;
+    results.removeAttribute('aria-busy');
+    for (const control of form.elements) control.disabled = false;
   }
 });
 
