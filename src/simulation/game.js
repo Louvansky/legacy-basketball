@@ -21,7 +21,7 @@ function impact({ points, assists, offensiveRebounds, defensiveRebounds, steals,
     1.7 * (steals + blocks) - 1.6 * turnovers - 0.6 * (fieldGoalsAttempted - fieldGoalsMade);
 }
 
-export function simulateGame(home, away, { level, seed, rules = RULES[level] }) {
+export function* runGame(home, away, { level, seed, rules = RULES[level], moments }) {
   const random = seededRandom(seed);
   const sides = [makeSide(home, true, random), makeSide(away, false, random)];
   const regulation = rules.periods * rules.periodMinutes * 60;
@@ -52,6 +52,13 @@ export function simulateGame(home, away, { level, seed, rules = RULES[level] }) 
       }
       const attack = sides[possessionIndex % 2];
       const defense = sides[(possessionIndex + 1) % 2];
+      const snapshot = () => ({
+        period: number, label: overtime ? `OT${number - rules.periods}` : `${rules.periods === 2 ? 'H' : 'Q'}${number}`,
+        remaining, elapsed, home: { id: home.id, name: home.name, points: sides[0].points },
+        away: { id: away.id, name: away.name, points: sides[1].points }, periods: [...periods],
+      });
+      const moment = moments?.({ attack, defense, clock: elapsed, regulation, period: number, foulLimit: rules.foulLimit });
+      const choice = moment ? yield { ...snapshot(), ...moment } : undefined;
       // Floor time and fatigue are charged to the five players who began the trip.
       for (const side of sides) tick(side, seconds);
       elapsed += seconds;
@@ -62,7 +69,11 @@ export function simulateGame(home, away, { level, seed, rules = RULES[level] }) 
           updateLineup(defense, elapsed, regulation, defense.points - attack.points, rules.foulLimit, true);
           tick(defense, 0);
         }
-      });
+      }, choice ? { playerId: moment.playerId, action: choice } : undefined);
+      if (moment) {
+        const entry = [...attack.players, ...defense.players].find(({ player }) => player.id === moment.playerId);
+        yield { kind: 'resolved', ...snapshot(), player: { ...entry.stats, fatigue: Math.round(entry.fatigue) } };
+      }
       possessionIndex++;
     }
     const totals = sides.map(({ points }) => points);
@@ -86,4 +97,10 @@ export function simulateGame(home, away, { level, seed, rules = RULES[level] }) 
     summary: `${winner.name} defeated ${loser.name} ${winner.points}–${loser.points}${finish}. ${mvp.name} led the winning side with ${mvp.points} points, ${mvp.offensiveRebounds + mvp.defensiveRebounds} rebounds and ${mvp.assists} assists.` +
       (emergency ? ' An emergency lineup was used after foul-outs left fewer than five eligible players.' : ''),
   };
+}
+
+
+// Existing callers use the same engine without pausing for user input.
+export function simulateGame(home, away, options) {
+  return runGame(home, away, { ...options, moments: undefined }).next().value;
 }

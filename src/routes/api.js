@@ -3,6 +3,7 @@ import { json, Router } from 'express';
 import { BATCH_SIZES, simulateBatch } from '../simulation/batch.js';
 import { simulateGame } from '../simulation/game.js';
 import { RULES } from '../simulation/rules.js';
+import career from './career.js';
 import { testTeams } from '../simulation/team.js';
 
 const api = Router();
@@ -105,10 +106,12 @@ api.post('/simulate/batch', parseSimulation, validateMatchup, async (request, re
   }
 });
 
+api.use('/career', career);
+
 api.use((error, _request, response, next) => {
   const failures = {
     'entity.parse.failed': [400, 'The request body must contain valid JSON.'],
-    'entity.too.large': [413, 'The simulation request is too large.'],
+    'entity.too.large': [413, 'The request is too large.'],
     'charset.unsupported': [415, 'Use UTF-8 for the simulation request.'],
     'encoding.unsupported': [415, 'The request uses an unsupported content encoding.'],
   };

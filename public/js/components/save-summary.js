@@ -8,12 +8,20 @@ export function renderSaveSummary(container, { saves = [], error } = {}) {
     return;
   }
 
-  message.textContent = 'Saved games on this browser. Resuming will be available when the game modes launch.';
+  message.textContent = 'Saved games on this browser.';
   const list = document.createElement('ul');
   list.className = 'save-list';
   for (const save of saves) {
     const item = document.createElement('li');
-    item.textContent = `${save.name} · ${MODE_NAMES[save.mode]}`;
+    const label = `${save.name} · ${MODE_NAMES[save.mode]}`;
+    if (save.mode === 'mycareer' && save.state.version === 1 && save.state.profile) {
+      const link = document.createElement('a');
+      link.href = `/mycareer.html?save=${encodeURIComponent(save.id)}`;
+      link.textContent = label;
+      item.append(link);
+    } else {
+      item.textContent = `${label} · Resume unavailable`;
+    }
     list.append(item);
   }
   container.replaceChildren(message, list);

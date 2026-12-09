@@ -64,3 +64,9 @@ API integration exercised all three batch sizes, seed wraparound, invalid reques
 College's strongest-versus-weakest matchup remains lopsided. Assist rates for floor generals and the tails of the scoring distributions still need calibration with representative basketball data. Substitutions and clock events are approximated at possession boundaries, with foul-out replacements during continuations.
 
 Headless Chrome passed at 1440 and 320 CSS pixels. It verified homepage navigation, pregame comparisons, player profiles, repeated single-game seeds, plus/minus and DNP display, all three batch sizes, duplicate-team feedback and no horizontal page overflow. Live Vercel batch timing was not measured.
+
+## MyCareer freshman season
+
+The full suite passed 11 tests on Node.js 22.22.0, including the existing 3,600-game engine and batch checks. Career tests verified different off-court effects, an academic sit-out, all bulk decision gates, a finished tournament run, standings and season stat accumulation, deterministic save replay, resumed possession clocks and box-score reconciliation, and rejection of invalid profiles or out-of-order actions.
+
+Headless Chrome verified player creation, resumption from the homepage at the same interactive moment, rendering at 1,440 and 320 CSS pixels, possession choices, bulk decision gates, a complete season, the latest box score and access to the existing Simulation Lab. These checks ran locally.

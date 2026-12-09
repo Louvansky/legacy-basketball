@@ -1,0 +1,20 @@
+.career-setup { grid-template-columns: 1fr .55fr 1fr auto; }
+.career-setup[hidden] { display: none; }
+.career section:empty { display: none; }
+.career section + section { margin-top: 1rem; }
+.career h3 { margin-block: .35rem .65rem; }
+.career p + p { margin-top: .45rem; }
+.career button { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
+.career button:disabled { opacity: .55; cursor: default; }
+.career-choices { display: grid; gap: .8rem; margin-top: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.career-choice { background: var(--background); border: 1px solid var(--line); padding: .8rem; }
+.career-choice p { margin-top: .5rem; color: var(--muted); }
+.career-choice button { width: 100%; justify-content: center; min-height: 3rem; text-align: center; }
+.career-status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .45rem 1rem; margin-bottom: 0; }
+.career-status-grid dt { color: var(--muted); font-size: .85rem; }
+.career-status-grid dd { margin: 0; font-size: 1.16rem; font-weight: 750; color: var(--gold); }
+.career-history { display: grid; gap: .7rem; padding-left: 1.2rem; }
+.career-history p { color: var(--muted); }
+#career-box > div { display: grid; gap: .75rem; margin-top: 1rem; }
+@media (max-width: 50rem) { .career-setup { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 32rem) { .career-setup { grid-template-columns: 1fr; } }

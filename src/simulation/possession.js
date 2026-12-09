@@ -47,16 +47,27 @@ function shotType(attack, shooter, random) {
   ], ({ weight }) => Math.max(6, weight)).type;
 }
 
-function action(attack, defense, rules, period, random) {
-  const shooter = weighted(random, attack.lineup, ({ player, fatigue }) => {
+function action(attack, defense, rules, period, random, choice) {
+  const user = choice && attack.lineup.find(({ player }) => player.id === choice.playerId);
+  const guarding = choice && defense.lineup.find(({ player }) => player.id === choice.playerId);
+  const pass = user && choice.action === 'pass';
+  const onBall = user && ['shoot', 'drive', 'draw-foul'].includes(choice.action);
+  const drive = onBall && choice.action !== 'shoot';
+  const forceContact = drive && choice.action === 'draw-foul';
+  const aggressive = guarding && choice.action === 'pressure';
+  const contain = guarding && choice.action === 'contain';
+  if (drive) user.fatigue = clamp(user.fatigue + (forceContact ? 5 : 3), 0, 100);
+  if (aggressive) guarding.fatigue = clamp(guarding.fatigue + 4, 0, 100);
+  const shooter = onBall ? user : weighted(random, pass ? attack.lineup.filter((entry) => entry !== user) : attack.lineup, ({ player, fatigue }) => {
     const { handling, finishing, midrange, threePoint } = player.attributes;
     const creation = Math.max(finishing, midrange, threePoint) * 0.7 + handling * 0.3;
     return Math.max(8, creation - 35 - fatigue * 0.24) * player.responsibilities.usage;
   });
-  const distributor = weighted(random, attack.lineup, ({ player, fatigue }) =>
+  const distributor = pass ? user : weighted(random, attack.lineup, ({ player, fatigue }) =>
     Math.max(12, player.attributes.passing - fatigue * 0.25) ** 3 * player.responsibilities.creation);
   const a = shooter.player.attributes;
-  const type = shotType(attack, shooter, random);
+  const type = drive ? 'finishing' : onBall ?
+    (a.threePoint >= a.midrange + 5 ? 'threePoint' : 'midrange') : shotType(attack, shooter, random);
   const three = type === 'threePoint';
   const atRim = type === 'finishing';
   const matchup = defense.lineup[attack.lineup.indexOf(shooter)];
@@ -66,12 +77,14 @@ function action(attack, defense, rules, period, random) {
   const execution = (attack.team.coaching - defense.team.coaching) * 0.0009 +
     (attack.team.chemistry - defense.team.chemistry) * 0.0008 + (attack.home ? 0.012 : 0);
 
-  const handler = random() < 0.63 ? distributor : shooter;
+  const handler = onBall || pass ? user : random() < 0.63 ? distributor : shooter;
   const h = handler.player.attributes;
   const pressure = defense.lineup[attack.lineup.indexOf(handler)];
   const perimeterDefense = pressure.player.attributes.perimeterDefense;
   const turnover = clamp(0.142 + (perimeterDefense - (h.handling + h.passing + h.iq) / 3) * 0.0026 +
-    handler.fatigue * 0.0012 - execution * 0.4, 0.06, 0.29);
+    handler.fatigue * 0.0012 - execution * 0.4 +
+    (aggressive && pressure === guarding ? 0.055 : 0) +
+    (forceContact ? 0.035 : drive ? 0.016 : 0), 0.06, 0.29);
   if (random() < turnover) {
     handler.stats.turnovers++;
     if (random() < clamp(0.59 + (perimeterDefense - 70) * 0.008, 0.32, 0.82)) pressure.stats.steals++;
@@ -79,7 +92,7 @@ function action(attack, defense, rules, period, random) {
   }
 
   // A created look can be converted into an assist only if the shot is made.
-  const passer = distributor === shooter ? null : distributor;
+  const passer = onBall || distributor === shooter ? null : distributor;
   const passQuality = passer ? passer.player.attributes.passing - passer.fatigue * 0.25 : 0;
   const assisted = Boolean(passer && random() < clamp(0.72 + (passQuality - 70) * 0.006 + (three ? 0.1 : 0), 0.38, 0.94));
   const shotDefense = atRim ? d.interiorDefense : d.perimeterDefense;
@@ -88,10 +101,14 @@ function action(attack, defense, rules, period, random) {
     (a.iq - 70) * 0.0009 + (shooter.player.confidence - 70) * 0.0006 +
     (shooter.player.chemistry - 70) * 0.0005 - shooter.fatigue * 0.0019 + defender.fatigue * 0.0012 +
     execution + attack.shootingForm + shooter.form + (rules.shotModifier ?? 0) +
-    (assisted ? 0.02 + (passQuality - 70) * 0.0013 : -0.016), 0.14, 0.81);
+    (assisted ? 0.02 + (passQuality - 70) * 0.0013 + (pass ? 0.025 : 0) : -0.016) +
+    (drive ? (a.speed - d.speed) * 0.0017 : 0) - (contain && defender === guarding ? 0.038 : 0) -
+    (forceContact ? 0.045 : 0), 0.14, 0.81);
 
   const shootingFoul = random() < clamp((atRim ? 0.13 : three ? 0.021 : 0.06) +
-    (a.speed - d.speed) * 0.0007 + defender.fatigue * 0.0005, 0.012, 0.22);
+    (a.speed - d.speed) * 0.0007 + defender.fatigue * 0.0005 +
+    (forceContact ? 0.11 + (a.strength - d.strength) * 0.0012 : 0) +
+    (defender === guarding ? aggressive ? 0.065 : contain ? -0.045 : 0 : 0), contain ? 0.006 : 0.012, forceContact || aggressive ? 0.35 : 0.22);
   const commonFoul = !shootingFoul && random() < 0.065;
   if (shootingFoul || commonFoul) {
     defender.stats.fouls++;
@@ -124,8 +141,9 @@ function action(attack, defense, rules, period, random) {
   return shootingFoul && !freeThrows(attack, defense, shooter, 1, random) && rebound(attack, defense, random);
 }
 
-export function playPossession(attack, defense, rules, period, random, refreshLineups) {
-  while (action(attack, defense, rules, period, random)) {
+export function playPossession(attack, defense, rules, period, random, refreshLineups, choice) {
+  while (action(attack, defense, rules, period, random, choice)) {
+    choice = undefined;
     // Rebound and inbound continuations keep possession, but a foul-out takes effect immediately.
     refreshLineups();
   }

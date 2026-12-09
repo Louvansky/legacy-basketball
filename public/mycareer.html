@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111110">
+  <title>MyCareer | LEGACY Basketball</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/lab.css">
+  <link rel="stylesheet" href="/career.css">
+  <script type="module" src="/js/career.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="shell navigation" aria-label="Main navigation">
+      <a class="brand" href="/"><strong>LEGACY</strong> <span>BASKETBALL</span></a>
+      <div class="nav-links"><a href="/#continue">Saved games</a><a href="/simulation-lab.html">Simulation Lab</a></div>
+    </nav>
+  </header>
+  <main class="shell lab career" id="main">
+    <h1>MyCareer <em>High School</em></h1>
+    <p class="lab-intro">Play your freshman season with fictional schools and rosters. Choices affect your development, eligibility and role on the court.</p>
+    <form id="career-setup" class="lab-form career-setup">
+      <label>Player name<input id="player-name" required minlength="2" maxlength="40" autocomplete="off"></label>
+      <label>Position<select id="position" required></select></label>
+      <label>School<select id="school" required></select></label>
+      <button class="button" type="submit" disabled>Create career</button>
+    </form>
+    <p id="career-status" class="lab-status" role="status"></p>
+    <section id="career-profile"></section>
+    <section id="career-action"></section>
+    <section id="career-report"></section>
+    <details id="career-box" hidden><summary>Latest game box score</summary><div></div></details>
+    <noscript><p>Enable JavaScript to play MyCareer.</p></noscript>
+  </main>
+  <footer class="shell site-footer">LEGACY Basketball</footer>
+</body>
+</html>

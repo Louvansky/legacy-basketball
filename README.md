@@ -2,7 +2,7 @@
 
 LEGACY Basketball is a browser basketball simulation in development. MyCareer follows a player's career, College Dynasty puts you in charge of a college program, and MyGM puts you in charge of a professional franchise.
 
-The app includes the homepage, browser save storage and a Simulation Lab powered by the shared possession engine. All three game modes are in development.
+The app includes the homepage, browser save storage and a Simulation Lab powered by the shared possession engine. MyCareer has a playable freshman season. College Dynasty and MyGM are in development.
 
 ## Run locally
 
@@ -16,6 +16,16 @@ npm start
 Open http://localhost:3000. Use `npm run dev` to restart the server when JavaScript files change. Set `PORT` to use a different port.
 
 `GET /api/health` returns HTTP 200 with `{"status":"ok"}`.
+
+## MyCareer High School
+
+Open [MyCareer](http://localhost:3000/mycareer.html) to create a freshman at one of four fictional schools. The shortened district season has six regular-season games and one or two postseason games. Choose full simulation, interactive key moments, or bulk simulation up to the next required decision. Academic eligibility in this mode is a simplified game rule.
+
+The timeline shows the effects of training, academic and family commitments, coach and teammate choices, media availability and recovery. The season includes standings, scouting averages and the latest box score. Continue Game on the homepage links to careers saved in this browser.
+
+Career saves contain a versioned profile, seed and action history in localStorage. The Express API validates and replays the history to reconstruct the career, including any paused possession. `GET /api/career/schools` supplies the fictional schools and valid positions. `POST /api/career/season` accepts `{ version: 1, profile: { name, schoolId, position, seed }, commands }`. Older histories may need versioned replay rules if a future milestone changes the engine or calendar.
+
+Transfer windows, AAU, camps, recruiting, NIL, injury management and multi-year careers are future milestones. This repository currently has no real high school program dataset.
 
 ## Simulation Lab
 
@@ -52,6 +62,7 @@ Import the GitHub repository into a Vercel Hobby account for this university pro
 - `server.js` composes Express, the API router and static serving.
 - `src/routes/` contains the HTTP API.
 - `src/simulation/` contains reusable basketball models, rules and simulation logic.
+- `src/career/` contains the freshman calendar, career decision rules and game moment prompts.
 - `public/` contains the HTML, CSS, artwork and native JavaScript modules.
 - `public/js/components/` contains reusable DOM rendering.
 - `public/js/saves.js` owns the versioned localStorage format.
