@@ -1,0 +1,35 @@
+.lab { padding-block: clamp(2rem, 6vw, 4.5rem); }
+.lab h1 { font-size: clamp(2.55rem, 7vw, 5.3rem); text-transform: uppercase; }
+.lab h1 em { display: inline; }
+.lab-intro { color: var(--muted); margin-block: 1rem 1.75rem; }
+.lab-form, .scoreboard, .lab-panel { border: 1px solid var(--line); background: var(--panel); padding: clamp(.85rem, 2vw, 1.4rem); }
+.lab-form { display: grid; grid-template-columns: 1fr 1fr 1fr .9fr auto; gap: .85rem; align-items: end; }
+.lab-form label { display: grid; gap: .35rem; color: var(--muted); font-size: .85rem; font-weight: 650; min-width: 0; }
+.lab-form :is(select, input) { width: 100%; min-height: 2.8rem; border: 1px solid #62584a; border-radius: 0; padding: .5rem; background: var(--background); color: var(--text); font: inherit; }
+.lab-form button { min-height: 2.8rem; border: 0; font: inherit; font-weight: 800; cursor: pointer; justify-content: center; }
+.lab-form button:disabled { opacity: .58; cursor: default; }
+.lab :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.lab-status { margin-block: .7rem; color: var(--gold); min-height: 1.55em; }
+#game-results { display: grid; gap: 1rem; }
+.scoreboard { border-top: 2px solid var(--gold); }
+.score-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.score-team { border-left: 1px solid var(--line); padding-left: .75rem; }
+.score-team p { color: var(--muted); font-size: .85rem; }
+.score-team h3 { margin-top: .25rem; }
+.score-team strong { font: 900 clamp(2.3rem, 6vw, 4rem)/1.1 var(--display); }
+.score-team.winner strong { color: var(--gold); }
+.game-summary { margin-top: 1rem; }
+.game-meta { color: var(--muted); margin-top: .35rem; }
+.lab-panel { min-width: 0; }
+.table-scroll { overflow-x: auto; }
+.lab table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.lab :is(th, td) { padding: .55rem .65rem; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.lab :is(th, td):first-child { text-align: left; }
+.lab thead th { color: var(--gold); }
+.lab tbody tr:nth-child(even) { background: #ffffff06; }
+@media (max-width: 58rem) {
+  .lab-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 32rem) {
+  .lab-form { grid-template-columns: 1fr; }
+}

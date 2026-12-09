@@ -28,3 +28,19 @@ Run `npm ci` and `npm test` with Node.js 22. The tests start Express on an ephem
 - Headless Chrome passed at 1440, 768 and 320 CSS pixels with no horizontal overflow or JavaScript page errors. The checks covered card layout, hero navigation, an empty browser, a persisted save, malformed data and blocked storage.
 - GitHub's repository API reported public visibility.
 - Live Vercel verification is pending. Once deployed, repeat the browser checks and confirm that `GET /api/health` returns HTTP 200 with `{"status":"ok"}`.
+
+## Shared simulation milestone
+
+`npm test` passed 5 tests on Node.js 22.22.0. Simulation coverage includes seeded roster generation, same-seed replay, distinct player IDs, position coverage, verified ratings, and input validation for malformed JSON, unknown teams, duplicate teams, invalid levels, invalid seeds, unsupported media types and oversized requests.
+
+The balance suite simulated each of the six matchups at each level with seeds 0–199, alternating home court. Every game reconciled player totals, team points, period points, shooting attempts, steals, blocks and five-player floor time. Overtime started only after a tie and every game finished with a winner.
+
+| Level | Games | Mean points per team | 10th–90th percentile | Min–max | Harbor wins vs. Mesa | Overtime games |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| High school | 1,200 | 64.3 | 48–82 | 25–111 | 190/200 (95.0%) | 22 |
+| College | 1,200 | 74.9 | 57–94 | 34–124 | 193/200 (96.5%) | 22 |
+| Professional | 1,200 | 111.8 | 92–132 | 57–161 | 181/200 (90.5%) | 25 |
+
+Two professional games reached multiple overtimes. Means were within the suite's development target bands. Harbor was the strongest and Mesa the weakest roster in the catalog. That pairing is still lopsided, especially in college. The scoring tails are wide, and the bands are initial tuning targets. The engine still needs calibration against representative basketball data and more roster styles.
+
+Headless Chrome passed at 1440 and 320 CSS pixels. The checks covered navigation from the homepage, level and team selection, duplicate team feedback, repeat seed results, period and player tables, API error display and no page overflow.

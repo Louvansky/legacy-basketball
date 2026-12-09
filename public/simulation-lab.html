@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111110">
+  <title>Simulation Lab | LEGACY Basketball</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/lab.css">
+  <script type="module" src="/js/lab.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="shell navigation" aria-label="Main navigation">
+      <a class="brand" href="/"><strong>LEGACY</strong> <span>BASKETBALL</span></a>
+      <div class="nav-links"><a href="/">Home</a><a href="/simulation-lab.html" aria-current="page">Simulation Lab</a></div>
+    </nav>
+  </header>
+  <main class="shell lab" id="main">
+    <h1>Simulation <em>Lab</em></h1>
+    <p class="lab-intro">Test the shared engine with fictional teams. Reuse a game’s seed to replay the same matchup.</p>
+    <form id="game-form" class="lab-form">
+      <label>Competition level<select id="level" required></select></label>
+      <label>Away team<select id="away-team" required></select></label>
+      <label>Home team<select id="home-team" required></select></label>
+      <label>Seed (optional)<input id="seed" type="number" min="0" max="4294967295" step="1" placeholder="Random seed"></label>
+      <button class="button" type="submit" disabled>Simulate game</button>
+    </form>
+    <p id="lab-status" class="lab-status" role="status"></p>
+    <noscript><p>Enable JavaScript to run a simulation.</p></noscript>
+    <div id="game-results"></div>
+  </main>
+  <footer class="shell site-footer">LEGACY Basketball</footer>
+</body>
+</html>

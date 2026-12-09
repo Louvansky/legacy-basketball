@@ -1,7 +1,7 @@
 # Development roadmap
 
 1. **Foundation and deployment.** Set up Express, the homepage, health API, save storage, and verification. Deploy on Vercel Hobby and smoke-test the public URL.
-2. **Shared basketball simulation engine.** Define player and team models, generate seeded rosters and simulate games with reproducible outcomes and meaningful statistics. Add season schedules, standings and history.
+2. **Shared basketball simulation engine.** The player and team models, seeded fictional rosters, possession engine, simulation API and Simulation Lab are implemented. Season schedules, standings and persistent history can follow as the first playable mode needs them.
 3. **MyCareer.** Build a playable high school season with decisions affecting minutes, progression and opportunities. Extend the career into college, professional play and retirement.
 4. **MyGM.** Add franchise rosters, contracts, salary rules, drafts, trades and free agency.
 5. **College Dynasty.** Add recruiting, player development, coaching decisions and postseason competition.
