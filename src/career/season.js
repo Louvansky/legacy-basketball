@@ -10,7 +10,7 @@ export const SCHOOLS = testTeams('highSchool');
 export const ACADEMIC_MIN = 55;
 const regularGames = 6;
 const level = 'highSchool';
-const playerId = 'career-player';
+export const playerId = 'career-player';
 
 export class CareerError extends Error {}
 
@@ -48,18 +48,21 @@ function fixtureAt(career, week) {
   return career.finalFixture;
 }
 
-function matchTeam(career) {
+export function matchTeam(career) {
   const { school, player, status } = career;
-  if (status.academics < ACADEMIC_MIN) return school;
+  if (status.academics < (career.academicMin ?? ACADEMIC_MIN)) return school;
   const starterId = school.startingLineup.find((id) =>
     school.roster.find((entry) => entry.id === id).primaryPosition === player.primaryPosition);
   const backup = school.roster.find((entry) => entry.primaryPosition === player.primaryPosition && entry.id !== starterId);
-  const start = status.trust >= 55;
+  const threshold = school.depth === undefined ? 55 :
+    clamp(54 + Math.round((school.depth - 65) * 0.34) +
+      Math.round((school.roster.find(({ id }) => id === starterId).overall - overallRating(player.primaryPosition, player.attributes)) * 0.7), 48, 80);
+  const start = status.trust >= threshold;
   const replaced = start ? starterId : backup.id;
   const athletes = school.roster.map((entry) => entry.id === replaced ? {
     ...player, overall: overallRating(player.primaryPosition, player.attributes),
     fatigue: status.fatigue, confidence: clamp(53 + status.morale * 0.28, 40, 85),
-    chemistry: status.chemistry, roleLabel: start ? 'Freshman starter' : 'Freshman reserve',
+    chemistry: status.chemistry, roleLabel: career.year === undefined ? (start ? 'Freshman starter' : 'Freshman reserve') : (start ? 'Varsity starter' : 'Varsity reserve'),
     responsibilities: {
       usage: start ? 1.03 : 0.88, creation: player.archetype === 'Floor general' ? 1.8 : 1,
       spacing: ['Stretch big', 'Three-and-D wing'].includes(player.archetype) ? 1.35 : 1,
@@ -158,7 +161,7 @@ function startGame(career, interactive) {
   else career.moment = result.value;
 }
 
-function resolveMoment(career, id) {
+export function resolveCareerMoment(career, id, complete = finishGame) {
   const before = career.moment;
   const choice = before?.options.find((option) => option.id === id);
   if (!choice) throw new CareerError('Choose an action from the current game moment.');
@@ -177,7 +180,7 @@ function resolveMoment(career, id) {
   };
   career.history.push(career.lastMoment);
   const result = career.active.next();
-  if (result.done) finishGame(career, result.value);
+  if (result.done) complete(career, result.value);
   else career.moment = result.value;
 }
 
@@ -185,7 +188,7 @@ function advance(career, command) {
   if (career.finish) throw new CareerError('This freshman season has ended.');
   if (career.active) {
     if (command.type !== 'moment') throw new CareerError('Resolve the current possession before continuing.');
-    resolveMoment(career, command.id);
+    resolveCareerMoment(career, command.id);
     return;
   }
   const decision = pendingDecision(career);

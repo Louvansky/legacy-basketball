@@ -18,3 +18,27 @@
 #career-box > div { display: grid; gap: .75rem; margin-top: 1rem; }
 @media (max-width: 50rem) { .career-setup { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 32rem) { .career-setup { grid-template-columns: 1fr; } }
+
+.career { max-width: 66rem; }
+.career-identity { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.career-identity h2 { margin-top: .6rem; font-size: clamp(1.65rem, 4vw, 2.6rem); overflow-wrap: anywhere; }
+.career-overall { display: grid; text-align: center; padding: .5rem .8rem; background: #302619; border-radius: .55rem; }
+.career-overall strong { font-size: 1.7rem; color: var(--gold); }
+.career-kpis, #career-nav { display: grid; gap: .55rem; }
+.career-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; }
+.career-kpis div { background: #242321; padding: .65rem .45rem; border-radius: .45rem; text-align: center; }
+.career-kpis dd { margin: 0; color: var(--gold); font-size: 1.3rem; font-weight: 800; }
+.career-kpis dt { color: var(--muted); font-size: .82rem; }
+#career-action > .lab-panel { background: #272119; border-top: 2px solid var(--gold); }
+#career-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 1rem; }
+#career-nav[hidden] { display: none; }
+#career-nav button { display: grid; align-content: center; justify-items: center; gap: .2rem; padding: .6rem .35rem; min-height: 4.5rem; border: 1px solid var(--line); border-radius: .45rem; background: #242321; color: var(--text); }
+#career-nav button[aria-pressed="true"] { border-color: var(--gold); background: #302619; }
+#career-nav button span:first-child { color: var(--gold); font-size: 1.25rem; }
+#career-report { display: grid; gap: .75rem; }
+#career-report select { margin-block: .7rem; max-width: 100%; min-height: 2.4rem; font: inherit; }
+@media (max-width: 34rem) {
+  #career-nav, .career-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+#career-action label { display: grid; gap: .35rem; max-width: 26rem; margin-block: .75rem; }
+#career-action select { min-height: 2.5rem; font: inherit; }

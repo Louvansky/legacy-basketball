@@ -14,7 +14,7 @@ export function renderSaveSummary(container, { saves = [], error } = {}) {
   for (const save of saves) {
     const item = document.createElement('li');
     const label = `${save.name} · ${MODE_NAMES[save.mode]}`;
-    if (save.mode === 'mycareer' && save.state.version === 1 && save.state.profile) {
+    if (save.mode === 'mycareer' && [1, 2].includes(save.state.version) && save.state.profile) {
       const link = document.createElement('a');
       link.href = `/mycareer.html?save=${encodeURIComponent(save.id)}`;
       link.textContent = label;

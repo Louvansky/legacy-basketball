@@ -99,7 +99,7 @@ test('career HTTP routes validate requests and return authoritative gameplay sta
   assert.equal((await fetch(base + '/mycareer.html')).status, 200);
   const response = await fetch(base + '/api/career/schools');
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).schools.length, 4);
+  assert.equal((await response.json()).schools.length, 16);
   const result = await send(ready);
   assert.equal(result.status, 200);
   assert.deepEqual(await result.json(), replayCareer(profile, []));

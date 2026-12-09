@@ -70,3 +70,11 @@ Headless Chrome passed at 1440 and 320 CSS pixels. It verified homepage navigati
 The full suite passed 11 tests on Node.js 22.22.0, including the existing 3,600-game engine and batch checks. Career tests verified different off-court effects, an academic sit-out, all bulk decision gates, a finished tournament run, standings and season stat accumulation, deterministic save replay, resumed possession clocks and box-score reconciliation, and rejection of invalid profiles or out-of-order actions.
 
 Headless Chrome verified player creation, resumption from the homepage at the same interactive moment, rendering at 1,440 and 320 CSS pixels, possession choices, bulk decision gates, a complete season, the latest box score and access to the existing Simulation Lab. These checks ran locally.
+
+## Four-year high school career
+
+The full suite passed 14 tests on Node.js 22.22.0. The four-year seeded pass finished with 93 varsity team games and 104 news results generated from simulated games. It covered the configurable 22-game schedule, balanced regional home assignments, no double-booking, separate program tracks, academic decisions and postseason gates, a school transfer, summer tryouts and games, camps, senior signing, and career statistics across four seasons. The opposing prospect pool retained a graduating cohort and developed independently of the user.
+
+Version 2 tests verified resumption at the same game moment and migration of a completed original freshman save, including accumulated stats, attributes, and history. The original freshman mode, Simulation Lab, 3,600-game reconciliation suite, and batch API checks also passed.
+
+Headless Chrome passed at 1440 and 320 CSS pixels with school selection, the dashboard, schedules, GPA, prospect rankings, opposing roster inspection, paused save resumption, decision gates, summer events, and sophomore carryover. These checks used the local Express server. Live Vercel behavior remains unverified.

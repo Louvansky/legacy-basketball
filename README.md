@@ -2,7 +2,7 @@
 
 LEGACY Basketball is a browser basketball simulation in development. MyCareer follows a player's career, College Dynasty puts you in charge of a college program, and MyGM puts you in charge of a professional franchise.
 
-The app includes the homepage, browser save storage and a Simulation Lab powered by the shared possession engine. MyCareer has a playable freshman season. College Dynasty and MyGM are in development.
+The app includes the homepage, browser save storage and a Simulation Lab powered by the shared possession engine. MyCareer has a playable four-year high-school career. College Dynasty and MyGM are in development.
 
 ## Run locally
 
@@ -19,13 +19,19 @@ Open http://localhost:3000. Use `npm run dev` to restart the server when JavaScr
 
 ## MyCareer High School
 
-Open [MyCareer](http://localhost:3000/mycareer.html) to create a freshman at one of four fictional schools. The shortened district season has six regular-season games and one or two postseason games. Choose full simulation, interactive key moments, or bulk simulation up to the next required decision. Academic eligibility in this mode is a simplified game rule.
+Open [MyCareer](http://localhost:3000/mycareer.html) to play freshman through senior year at one of 16 real schools across nine states. The regional and national-prep tracks use a configurable 22-game regular season with a tournament. Rosters, ratings, affiliations within the simulated league, schedules, eligibility and game results are fictional or simplified gameplay rules.
 
-The timeline shows the effects of training, academic and family commitments, coach and teammate choices, media availability and recovery. The season includes standings, scouting averages and the latest box score. Continue Game on the homepage links to careers saved in this browser.
+Choose full simulation, interactive key moments or bulk simulation up to the next required decision. The career includes GPA and eligibility, off-court choices, rotation reports, offseason training and recovery, school transfer offers, AAU tryouts and games, camp invitations, recruiting visits and senior signing. The national prospect ranking covers an 81-player fictional graduating class. Other teams play offscreen each round and the dashboard reports actual simulated results. Recruiting, transfer rules, camps, and summer circuits are modeled at a smaller scale than real basketball.
 
-Career saves contain a versioned profile, seed and action history in localStorage. The Express API validates and replays the history to reconstruct the career, including any paused possession. `GET /api/career/schools` supplies the fictional schools and valid positions. `POST /api/career/season` accepts `{ version: 1, profile: { name, schoolId, position, seed }, commands }`. Older histories may need versioned replay rules if a future milestone changes the engine or calendar.
+The public catalog uses real school identities drawn from these references:
 
-Transfer windows, AAU, camps, recruiting, NIL, injury management and multi-year careers are future milestones. This repository currently has no real high school program dataset.
+- New Jersey school identities. [NJSIAA boys basketball classifications](https://www.njsiaa.org/sites/default/files/documents/2024-12/b-basketball-2024-2026.pdf) · [St. Benedict’s Prep varsity basketball](https://www.sbp.org/gray-bee-athletics/teams/boys-varsity-basketball)
+- Southern California school identities. [CIF Southern Section boys basketball](https://cifss.org/allcifss/2025-26-boys-basketball/)
+- National program identities. [Metro Classic teams](https://metroclassicbasketball.com/teams.html) · [Montverde Athletics](https://mvasports.com/sports/mens-basketball/schedule/2026-27?grid=true) · [National prep league background](https://www.axios.com/2021/05/25/high-school-basketball-league-teens-nba)
+
+Continue Game on the homepage links to localStorage saves. Version 1 careers remain playable. Complete the original freshman season and select **Continue into offseason** to copy player attributes, statistics and history into a separate version 2 save. The selected real school begins with new team relationships.
+
+The Express API validates and replays the versioned history to reconstruct the career, including any paused possession. `GET /api/career/schools` supplies the real schools and valid positions. `POST /api/career/season` accepts `{ version, profile: { name, schoolId, position, seed }, commands }` and an optional legacy import for version 2. Versioned replay rules should be maintained across changes to schedules, engine rules or choice effects.
 
 ## Simulation Lab
 

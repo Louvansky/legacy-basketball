@@ -1,4 +1,5 @@
 import { element, renderGame, tablePanel } from './components/game-results.js';
+import { showTabs } from './components/career-dashboard.js';
 import { readSaves, writeSaves } from './saves.js';
 
 const setup = document.querySelector('#career-setup');
@@ -15,6 +16,7 @@ const metrics = {
 };
 let save;
 let busy = false;
+let catalog;
 
 async function get(path, body) {
   const response = await fetch(`/api/career/${path}`, body && {
@@ -57,6 +59,7 @@ function renderAction(career) {
   action.replaceChildren();
   const panel = element('div', undefined, 'lab-panel');
   const { moment, decision, lastMoment, finish, upcoming } = career;
+  if (career.phase === 'summer') panel.append(element('p', 'Offseason opportunity', 'status'));
   if (lastMoment) panel.append(element('p', `Last choice: ${lastMoment.title}. ${lastMoment.detail}`, 'game-meta'));
   if (moment) {
     panel.append(element('h2', moment.title),
@@ -68,9 +71,35 @@ function renderAction(career) {
   } else if (decision) {
     panel.append(element('h2', decision.title), element('p', decision.situation), choices(decision.options, 'decision'));
   } else if (finish) {
-    panel.append(element('h2', 'Freshman season complete'), element('p', finish));
+    panel.append(element('h2', career.year ? 'High school career complete' : 'Freshman season complete'), element('p', finish));
+    if (!career.year) {
+      const label = element('label', 'Select a real school for the expanded career');
+      const select = element('select');
+      select.replaceChildren(...catalog.schools.map(({ id, name, state }) => new Option(`${name} · ${state}`, id)));
+      label.append(select);
+      const button = element('button', 'Continue into offseason', 'button');
+      button.type = 'button';
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        const original = save;
+        try {
+          await show({
+            ...original, id: `${original.id}-expanded`, updatedAt: new Date().toISOString(),
+            state: { version: 2, profile: { ...original.state.profile, schoolId: select.value },
+              commands: [], legacy: { profile: original.state.profile, commands: original.state.commands } },
+          });
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+      panel.append(element('p', 'Carry over your player, stats and timeline into a new save. Your original save stays available.'),
+        label, button);
+    }
   } else {
     panel.append(element('h2', upcoming.label), element('p', `${upcoming.away} at ${upcoming.home}`));
+    if (upcoming.opponentRank) panel.append(element('p', `Opponent: #${upcoming.opponentRank} ${upcoming.opponent} in the simulated team rankings.`, 'game-meta'));
     if (!career.eligible) panel.append(element('p', 'Academic ineligibility: your player will sit out under the simulated school rules.'));
     panel.append(choices([
       { id: 'full', label: 'Simulate game', preview: 'Play the entire matchup using the team’s decisions.' },
@@ -114,9 +143,29 @@ function render(career) {
   panel.append(element('h2', career.player.name),
     element('p', `${career.school} · ${career.player.position} · ${career.player.archetype} · ${career.player.overall} OVR`),
     element('p', career.scouting, 'game-meta'), grid);
-  profile.replaceChildren(panel);
-  renderAction(career);
-  renderReport(career);
+  if (career.year) {
+    const identity = element('div', undefined, 'career-identity');
+    const info = element('div');
+    info.append(element('p', 'LEGACY / MYCAREER', 'status'), element('h2', career.player.name),
+      element('p', `${career.year} · ${career.player.position} · ${career.school}`));
+    const overall = element('div', undefined, 'career-overall');
+    overall.append(element('strong', career.player.overall), element('span', 'OVR'));
+    identity.append(info, overall);
+    const tiles = element('dl', undefined, 'career-kpis');
+    for (const [index, label] of ['PPG', 'APG', 'RPG', 'National recruit rank'].entries()) {
+      const item = element('div');
+      item.append(element('dd', index < 3 ? career.averages[index] : `#${career.rank.rank}`), element('dt', label));
+      tiles.append(item);
+    }
+    panel.replaceChildren(identity, tiles);
+    profile.replaceChildren(panel);
+    renderAction(career);
+    showTabs(career, report, box);
+  } else {
+    profile.replaceChildren(panel);
+    renderAction(career);
+    renderReport(career);
+  }
 }
 
 async function show(current, resume = false) {
@@ -163,7 +212,7 @@ setup.addEventListener('submit', async (event) => {
   try {
     await show({
       id: `career-${[...bytes].join('-')}`, name, mode: 'mycareer', updatedAt: new Date().toISOString(),
-      state: { version: 1, commands: [], profile: { name, schoolId: school.value, position: position.value, seed: bytes[0] } },
+      state: { version: 2, commands: [], profile: { name, schoolId: school.value, position: position.value, seed: bytes[0] } },
     });
   } catch (error) {
     status.textContent = error.message || 'Could not create the career.';
@@ -175,8 +224,8 @@ setup.addEventListener('submit', async (event) => {
 async function load() {
   status.textContent = 'Loading MyCareer…';
   try {
-    const catalog = await get('schools');
-    school.replaceChildren(...catalog.schools.map(({ id, name }) => new Option(name, id)));
+    catalog = await get('schools');
+    school.replaceChildren(...catalog.schools.map(({ id, name, state, track }) => new Option(`${name} · ${state} · ${track}`, id)));
     position.replaceChildren(...catalog.positions.map((id) => new Option(id, id)));
     setup.querySelector('button').disabled = false;
     const requested = new URLSearchParams(location.search).get('save');
