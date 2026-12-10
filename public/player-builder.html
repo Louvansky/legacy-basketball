@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111110">
+  <title>Player Builder | LEGACY Basketball</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/builder.css">
+  <script type="module" src="/js/builder.js"></script>
+</head>
+<body>
+  <a class="skip" href="#builder">Skip to builder</a>
+  <header class="site-header">
+    <nav class="shell navigation" aria-label="Main navigation">
+      <a class="brand" href="/"><strong>LEGACY</strong><span>BASKETBALL</span></a>
+      <div class="nav-links"><a href="/mycareer.html">MyCareer</a><a href="/#continue">Saved games</a></div>
+    </nav>
+  </header>
+  <main id="builder" class="shell builder">
+    <header class="builder-header">
+      <p class="status">MyCareer / Player Builder</p>
+      <h1>Create your <em>prospect.</em></h1>
+    </header>
+    <nav class="builder-steps" aria-label="Builder steps">
+      <button type="button" data-step="0">Identity</button>
+      <button type="button" data-step="1">Physical profile</button>
+      <button type="button" data-step="2">Play style</button>
+      <button type="button" data-step="3">School</button>
+    </nav>
+    <div class="builder-grid">
+      <form id="build-form" class="builder-panel">
+        <section data-panel="0">
+          <h2>Player identity</h2>
+          <div class="builder-fields">
+            <label>First name<input name="firstName" maxlength="24" required autocomplete="given-name"></label>
+            <label>Last name<input name="lastName" maxlength="24" required autocomplete="family-name"></label>
+            <label>Hometown city<input name="city" maxlength="34" value="Newark" required></label>
+            <label>State<select name="state" required></select></label>
+            <label>Starting background<select name="circumstances"></select></label>
+            <label>Difficulty<select name="difficulty"></select></label>
+          </div>
+          <p id="background-note" class="builder-detail"></p>
+        </section>
+        <section data-panel="1" hidden>
+          <h2>Physical profile</h2>
+          <div class="builder-fields">
+            <label>Primary position<select name="position"></select></label>
+            <label>Secondary position<select name="secondaryPosition"></select></label>
+            <label>Body frame<select name="frame"></select></label>
+            <label>Dominant hand<select name="hand"></select></label>
+          </div>
+          <div class="builder-sliders">
+            <label><span>Height <output for="height" id="height-value"></output></span><input name="height" id="height" type="range" min="66" max="84" value="74"></label>
+            <label><span>Weight <output for="weight" id="weight-value"></output></span><input name="weight" id="weight" type="range" min="115" max="285" value="175"></label>
+            <label><span>Wingspan <output for="wingspan" id="wingspan-value"></output></span><input name="wingspan" id="wingspan" type="range" value="77"></label>
+          </div>
+          <p class="builder-detail">Length helps at the rim. More mass can add strength while reducing speed and stamina.</p>
+        </section>
+        <section data-panel="2" hidden>
+          <h2>Play style</h2>
+          <div class="builder-fields">
+            <label>Primary archetype<select name="archetype"></select></label>
+            <label>Secondary archetype<select name="secondaryArchetype"></select></label>
+          </div>
+          <p id="style-note" class="builder-detail"></p>
+          <div id="custom-build" hidden>
+            <p id="points-remaining" class="status"></p>
+            <div id="custom-fields" class="builder-fields"></div>
+          </div>
+        </section>
+        <section data-panel="3" hidden>
+          <h2>Choose a school</h2>
+          <div class="builder-fields builder-filters">
+            <label>Search schools<input id="school-search" type="search" placeholder="Name, city or conference"></label>
+            <label>State<select id="state-filter"></select></label>
+            <label>County<select id="county-filter"></select></label>
+            <label>School type<select id="type-filter"></select></label>
+            <label>Conference<select id="conference-filter"></select></label>
+            <label>Prestige<select id="prestige-filter"></select></label>
+            <label>Competition<select id="track-filter"></select></label>
+            <label>Projected opportunity<select id="role-filter"></select></label>
+          </div>
+          <label class="school-select">Starting high school<select name="schoolId" size="5" required></select></label>
+          <div id="school-detail" class="school-detail"></div>
+        </section>
+        <p id="builder-message" class="builder-message" role="status"></p>
+        <div class="builder-footer">
+          <button type="button" class="builder-back">Back</button>
+          <button type="submit" class="button builder-next">Continue <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+      <aside class="builder-preview" aria-labelledby="preview-title">
+        <h2 id="preview-title">Prospect preview</h2>
+        <div class="frame-preview">
+          <div class="measurement-ruler" aria-hidden="true"><span>7′0″</span><span>6′6″</span><span>6′0″</span><span>5′6″</span></div>
+          <div class="silhouette" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="preview-measures" id="preview-measures"></div>
+        </div>
+        <div id="scout-preview" class="scout-preview"></div>
+        <details open>
+          <summary>Starting attributes and ceilings</summary>
+          <div id="rating-bars"></div>
+        </details>
+      </aside>
+    </div>
+    <noscript><p>Enable JavaScript to use Player Builder.</p></noscript>
+  </main>
+</body>
+</html>

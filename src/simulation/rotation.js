@@ -81,7 +81,8 @@ export function tick(side, seconds) {
     if (side.lineup.includes(entry)) {
       entry.played = true;
       entry.stats.seconds += seconds;
-      entry.fatigue += seconds * (1.24 - entry.player.attributes.stamina / 125) / 31;
+      const durability = entry.player.physicalModel ? 1 + (70 - entry.player.durability) * .002 : 1;
+      entry.fatigue += seconds * (1.24 - entry.player.attributes.stamina / 125) / 31 * durability;
     } else {
       entry.fatigue -= seconds / 53;
     }

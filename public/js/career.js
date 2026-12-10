@@ -3,8 +3,6 @@ import { showTabs } from './components/career-dashboard.js';
 import { readSaves, writeSaves } from './saves.js';
 
 const setup = document.querySelector('#career-setup');
-const school = document.querySelector('#school');
-const position = document.querySelector('#position');
 const status = document.querySelector('#career-status');
 const profile = document.querySelector('#career-profile');
 const action = document.querySelector('#career-action');
@@ -154,7 +152,7 @@ function render(career) {
     const tiles = element('dl', undefined, 'career-kpis');
     for (const [index, label] of ['PPG', 'APG', 'RPG', 'National recruit rank'].entries()) {
       const item = element('div');
-      item.append(element('dd', index < 3 ? career.averages[index] : `#${career.rank.rank}`), element('dt', label));
+      item.append(element('dd', index < 3 ? career.averages[index] : career.rank.rank == null ? 'NR' : `#${career.rank.rank}`), element('dt', label));
       tiles.append(item);
     }
     panel.replaceChildren(identity, tiles);
@@ -203,31 +201,10 @@ async function submit(command) {
   }
 }
 
-setup.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const button = setup.querySelector('button');
-  button.disabled = true;
-  const name = document.querySelector('#player-name').value.trim();
-  const bytes = crypto.getRandomValues(new Uint32Array(3));
-  try {
-    await show({
-      id: `career-${[...bytes].join('-')}`, name, mode: 'mycareer', updatedAt: new Date().toISOString(),
-      state: { version: 2, commands: [], profile: { name, schoolId: school.value, position: position.value, seed: bytes[0] } },
-    });
-  } catch (error) {
-    status.textContent = error.message || 'Could not create the career.';
-  } finally {
-    button.disabled = false;
-  }
-});
-
 async function load() {
   status.textContent = 'Loading MyCareer…';
   try {
     catalog = await get('schools');
-    school.replaceChildren(...catalog.schools.map(({ id, name, state, track }) => new Option(`${name} · ${state} · ${track}`, id)));
-    position.replaceChildren(...catalog.positions.map((id) => new Option(id, id)));
-    setup.querySelector('button').disabled = false;
     const requested = new URLSearchParams(location.search).get('save');
     if (!requested) {
       status.textContent = '';

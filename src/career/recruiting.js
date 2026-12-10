@@ -72,6 +72,7 @@ export function attachClass(schools, pool, year) {
         .map(([key, value]) => [key, clamp(value + adjustment, 25, 98)]));
       return {
         ...player, name: prospect.name, archetype: template.archetype, age: year + 15,
+        ...(prospect.height && { height: prospect.height, weight: prospect.weight, wingspan: prospect.wingspan, physicalModel: true }),
         secondaryPosition: template.secondaryPosition, attributes,
         overall: overallRating(player.primaryPosition, attributes),
       };

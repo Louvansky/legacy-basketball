@@ -63,7 +63,13 @@ export function matchTeam(career) {
     ...player, overall: overallRating(player.primaryPosition, player.attributes),
     fatigue: status.fatigue, confidence: clamp(53 + status.morale * 0.28, 40, 85),
     chemistry: status.chemistry, roleLabel: career.year === undefined ? (start ? 'Freshman starter' : 'Freshman reserve') : (start ? 'Varsity starter' : 'Varsity reserve'),
-    responsibilities: {
+    responsibilities: player.build ? {
+      usage: clamp(1 + (player.attributes.finishing + player.attributes.midrange + player.attributes.threePoint - 183) * .009 -
+        (player.attributes.passing - 63) * .007, .65, 1.65),
+      creation: clamp(1 + (player.attributes.passing - 57) * .041, .65, 2.1),
+      spacing: clamp(1 + (player.attributes.threePoint - 57) * .045, .55, 1.9),
+      helpDefense: clamp(1 + (player.attributes.interiorDefense - 57) * .033, .65, 1.75),
+    } : {
       usage: start ? 1.03 : 0.88, creation: player.archetype === 'Floor general' ? 1.8 : 1,
       spacing: ['Stretch big', 'Three-and-D wing'].includes(player.archetype) ? 1.35 : 1,
       helpDefense: player.archetype === 'Rim protector' ? 1.45 : 1,

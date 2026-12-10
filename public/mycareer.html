@@ -21,12 +21,11 @@
   <main class="shell lab career" id="main">
     <h1>MyCareer <em>High School</em></h1>
     <p class="lab-intro">Build a four-year career with real school identities and fictional rosters, schedules, ratings and results.</p>
-    <form id="career-setup" class="lab-form career-setup">
-      <label>Player name<input id="player-name" required minlength="2" maxlength="40" autocomplete="off"></label>
-      <label>Position<select id="position" required></select></label>
-      <label>School<select id="school" required></select></label>
-      <button class="button" type="submit" disabled>Create career</button>
-    </form>
+    <section id="career-setup" class="lab-panel">
+      <h2>Start a high school career</h2>
+      <p class="game-meta">Create your player, choose a program, and earn your role.</p>
+      <a href="/player-builder.html" class="button builder-link">Open Player Builder <span aria-hidden="true">→</span></a>
+    </section>
     <p id="career-status" class="lab-status" role="status"></p>
     <section id="career-profile"></section>
     <section id="career-action"></section>

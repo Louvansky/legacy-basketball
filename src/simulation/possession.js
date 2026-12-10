@@ -96,11 +96,15 @@ function action(attack, defense, rules, period, random, choice) {
   const passQuality = passer ? passer.player.attributes.passing - passer.fatigue * 0.25 : 0;
   const assisted = Boolean(passer && random() < clamp(0.72 + (passQuality - 70) * 0.006 + (three ? 0.1 : 0), 0.38, 0.94));
   const shotDefense = atRim ? d.interiorDefense : d.perimeterDefense;
+  const physical = shooter.player.physicalModel || defender.player.physicalModel;
+  const shootingReach = shooter.player.wingspan ?? shooter.player.height + 3;
+  const defensiveReach = defender.player.wingspan ?? defender.player.height + 3;
+  const reachGap = physical ? clamp(shootingReach - defensiveReach, -15, 15) : 0;
   const makeChance = clamp((three ? 0.352 : atRim ? 0.567 : 0.433) +
     (a[type] - 70) * (three ? 0.0048 : 0.0042) - (shotDefense - 70) * 0.0027 +
     (a.iq - 70) * 0.0009 + (shooter.player.confidence - 70) * 0.0006 +
     (shooter.player.chemistry - 70) * 0.0005 - shooter.fatigue * 0.0019 + defender.fatigue * 0.0012 +
-    execution + attack.shootingForm + shooter.form + (rules.shotModifier ?? 0) +
+    execution + attack.shootingForm + shooter.form + (rules.shotModifier ?? 0) + reachGap * (atRim ? 0.0026 : 0.0013) +
     (assisted ? 0.02 + (passQuality - 70) * 0.0013 + (pass ? 0.025 : 0) : -0.016) +
     (drive ? (a.speed - d.speed) * 0.0017 : 0) - (contain && defender === guarding ? 0.038 : 0) -
     (forceContact ? 0.045 : 0), 0.14, 0.81);
@@ -123,7 +127,7 @@ function action(attack, defense, rules, period, random, choice) {
   }
 
   const blocked = !shootingFoul && random() < clamp((atRim ? 0.064 : three ? 0.01 : 0.031) +
-    (shotDefense - 70) * 0.0016 + (d.vertical - a.vertical) * 0.0007, 0.004, 0.17);
+    (shotDefense - 70) * 0.0016 + (d.vertical - a.vertical) * 0.0007 - reachGap * 0.0015, 0.004, 0.17);
   const made = !blocked && random() < makeChance;
   if (shootingFoul && !made) {
     return !freeThrows(attack, defense, shooter, three ? 3 : 2, random) && rebound(attack, defense, random);

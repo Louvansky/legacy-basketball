@@ -78,3 +78,11 @@ The full suite passed 14 tests on Node.js 22.22.0. The four-year seeded pass fin
 Version 2 tests verified resumption at the same game moment and migration of a completed original freshman save, including accumulated stats, attributes, and history. The original freshman mode, Simulation Lab, 3,600-game reconciliation suite, and batch API checks also passed.
 
 Headless Chrome passed at 1440 and 320 CSS pixels with school selection, the dashboard, schedules, GPA, prospect rankings, opposing roster inspection, paused save resumption, decision gates, summer events, and sophomore carryover. These checks used the local Express server. Live Vercel behavior remains unverified.
+
+## Player Builder and New Jersey ecosystem
+
+The complete suite passed 19 tests on Node.js 22.22.0. Builder tests distinguished a 5′6″ guard from a 7′0″ center and covered size limits, compatible positions and archetypes, the custom point budget, deterministic bounded growth, and API rejection of invalid builds. The schedule check found 112 unique schools with 56 games per round and no double-booking in the 22-round season. Recruiting tests verified separate visibility and ability, rank gating, academic eligibility and the Division III aid distinction. The version 3 integration check covered actual offscreen prospect statistics and repeatable results. Previous save, Simulation Lab and 3,600-game test cases passed.
+
+A separate seeded version 3 run started a 5′6″ guard at Marion P. Thomas Charter. The player transferred, changed to shooting guard, reached 5′8″, played six AAU games and graduated unranked after four 22-game regular seasons. The run generated 128 news results, recorded four ranking snapshots and replayed identically. A separate Montverde build reached a prep semifinal in a 23-game freshman season.
+
+Headless Chrome passed at desktop and mobile widths. It checked live slider and ceiling updates, the custom point counter, New Jersey school search and filtering, creation, localStorage resume, training and recruiting views, and bulk advancement to the first academic checkpoint. Live Vercel was not checked.

@@ -1,3 +1,4 @@
+import { ATTRIBUTE_LABELS, formatHeight } from '../player-build.js';
 import { element, renderGame, tablePanel } from './game-results.js';
 
 const navigation = document.querySelector('#career-nav');
@@ -50,9 +51,13 @@ function archive(career) {
 
 function dashboard(career) {
   const { status, schoolInfo, news } = career;
+  const rankLabel = (rank) => rank == null ? 'Unranked' : `#${rank}`;
   switch (current) {
     case 'overview': return [
       panel('Program overview', `${schoolInfo.city}, ${schoolInfo.state} · ${schoolInfo.track} · Prestige ${schoolInfo.prestige} · Coaching ${schoolInfo.coaching} · Program exposure ${schoolInfo.exposure}`),
+      ...(career.schoolFacts ? [panel('School profile', [career.schoolFacts.type, career.schoolFacts.county + ' County', career.schoolFacts.conference,
+        career.schoolFacts.classification].filter(Boolean).join(' · ')),
+        ...(career.schoolHistory ? [panel('Simulated school legacy', `${career.schoolHistory.championships} tournament titles · ${career.schoolHistory.schoolScoring} season scoring record · ${career.schoolHistory.divisionOne} tracked Division I commitment`)] : [])] : []),
       panel('Current role', `${career.role} · Coach trust ${status.trust}/100 · Team chemistry ${status.chemistry}/100 · Morale ${status.morale}/100`),
       feed('Around the nation', news.slice(-4).reverse(), 'Results appear after the first round of games.'),
     ];
@@ -64,26 +69,45 @@ function dashboard(career) {
     ];
     case 'training': return [
       panel('Training and readiness', `${status.fatigue}/100 fatigue. Practice and summer choices change skills and readiness. Development sessions and recovery appear on the overview when available.`),
-      tablePanel('Player attributes', ['Attribute', 'Rating'], Object.entries(career.player.attributes)
-        .map(([key, value]) => [key.replace(/([A-Z])/g, ' $1').replace(/^./, (char) => char.toUpperCase()), value])),
+      ...(career.ecosystem ? [panel('Physical profile', `${formatHeight(career.player.height)} · ${career.player.weight} lb · ${formatHeight(career.player.wingspan)} reach · ${career.player.frame} frame · ${career.player.hand}-handed · ${career.player.hometown}`)] : []),
+      tablePanel('Player attributes', ['Attribute', 'Rating', ...(career.ecosystem ? ['Ceiling'] : [])], Object.entries(career.player.attributes)
+        .map(([key, value]) => [ATTRIBUTE_LABELS[key], value, ...(career.ecosystem ? [career.player.ceilings[key]] : [])])),
     ];
     case 'recruiting': return [
       panel('Scouting report', `${career.scouting}. Local reputation ${status.reputation}/100 · National exposure ${status.exposure}/100.`),
-      tablePanel('Fictional college interest', ['Program', 'Evaluation', 'Positional need', 'Visited'], career.colleges.map((college) =>
-        [college.name, college.status, college.fit ? 'Yes' : 'No', college.relationship ? 'Yes' : 'No'])),
+      ...(career.ecosystem ? [
+        panel('Scouting evaluation', `${career.rank.stage} · ${career.rank.evaluation.scoring} PPG at ${career.rank.evaluation.efficiency}% FG · Opponent strength ${career.rank.evaluation.strength}/100 · Physical tools ${career.rank.evaluation.tools}/100 · College readiness ${career.rank.evaluation.readiness}/100 · College upside ${career.rank.evaluation.collegeUpside}/100. ${career.rank.evaluation.projection}.`),
+        panel('Skill profile', (() => {
+          const ordered = Object.entries(career.player.attributes).sort((a, b) => b[1] - a[1]);
+          return `Strengths: ${ordered.slice(0, 3).map(([key]) => ATTRIBUTE_LABELS[key]).join(', ')}. Development priorities: ${ordered.slice(-3).map(([key]) => ATTRIBUTE_LABELS[key]).join(', ')}.`;
+        })()),
+      ] : []),
+      tablePanel(career.ecosystem ? 'Simulated college recruiting' : 'Fictional college interest',
+        ['Program', 'Evaluation', ...(career.ecosystem ? ['Pathway', 'Aid', 'Scouting note'] : []), 'Positional need', 'Visited'],
+        career.colleges.map((college) => [college.name, college.status,
+          ...(career.ecosystem ? [college.tier, college.aid, college.reason] : []),
+          college.fit ? 'Yes' : 'No', college.relationship ? 'Yes' : 'No'])),
     ];
     case 'rankings': {
       const group = panel('Inspect a prospect', 'Rankings cover the simulated graduating class.');
-      picker(group, 'Prospect', career.prospects.map((player) => ({ ...player, name: `#${player.rank} ${player.name}`, realName: player.name })),
+      picker(group, 'Prospect', career.prospects.map((player) => ({ ...player, name: `${rankLabel(player.rank)} ${player.name}`, realName: player.name })),
         (player) => [
           element('h3', player.realName), element('p', `${player.school} · ${player.position} · ${player.archetype} · ${player.overall} OVR`),
-          element('p', `${player.stars} stars · #${player.rank} national · #${player.stateRank} in ${player.state} · #${player.positionRank} at ${player.position}`),
+          element('p', `${player.stars ? player.stars + ' stars' : 'No star grade'} · ${rankLabel(player.rank)} national · ${rankLabel(player.stateRank)} in ${player.state} · ${rankLabel(player.positionRank)} at ${player.position}`),
+          ...(player.evaluation ? [
+            element('p', `${player.stage} · ${formatHeight(player.height)} · ${player.weight} lb · ${player.evaluation.scoring} PPG · ${player.evaluation.efficiency}% FG`),
+            ...(player.offers?.length ? [element('p', `Simulated offers: ${player.offers.join(', ')}`)] : []),
+            ...(player.commitment ? [element('p', `Committed to ${player.commitment}`)] : []),
+            ...(player.rankingHistory?.length ? [element('p', player.rankingHistory.map(({ year, rank }) => `${year} ${rankLabel(rank)}`).join(' · '))] : []),
+          ] : []),
         ]);
       return [
-        panel('Your class ranking', `#${career.rank.rank} national · #${career.rank.stateRank} in ${career.rank.state} · #${career.rank.positionRank} at ${career.rank.position}`),
+        panel('Your class ranking', `${rankLabel(career.rank.rank)} national · ${rankLabel(career.rank.stateRank)} in ${career.rank.state} · ${rankLabel(career.rank.positionRank)} at ${career.rank.position}`),
+        ...(career.rankingHistory?.length ? [tablePanel('Ranking history', ['Season', 'Rank', 'Stars', 'Discovery'], career.rankingHistory.map((row) =>
+          [row.year, rankLabel(row.rank), row.stars ?? '—', row.stage]))] : []),
         group, tablePanel('National prospect rankings', ['Prospect', 'School', 'POS', 'Stars', 'State rank', 'Position rank'],
-          career.prospects.map((player) => [`#${player.rank} ${player.name}`, player.school, player.position,
-            player.stars, player.stateRank, player.positionRank])),
+          career.prospects.filter(({ rank }) => rank != null).slice(0, 100).map((player) => [
+            `${rankLabel(player.rank)} ${player.name}`, player.school, player.position, player.stars, player.stateRank, player.positionRank])),
       ];
     }
     case 'roster': {

@@ -42,3 +42,4 @@
 }
 #career-action label { display: grid; gap: .35rem; max-width: 26rem; margin-block: .75rem; }
 #career-action select { min-height: 2.5rem; font: inherit; }
+.builder-link { margin-top: 1rem; }
