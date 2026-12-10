@@ -37,6 +37,7 @@ export function createLife(profile, player, school) {
   const birth = `2011-${String(birthMonth).padStart(2, '0')}-${String(birthDate).padStart(2, '0')}`;
   const life = {
     ...(profile.integrated && { management: 'balanced', priority: 'none', advancement: null, latestActivity: null }),
+    ...(profile.naturalPlay && { naturalPlay: true }),
     birth, background, personality, goal, romance, jersey, day: epoch(0), year: 0, used: 0, actions: 0, playedToday: false,
     traits: abilities, happiness: 68, stress: background === 'Competitive athletic household' ? 31 : 22,
     energy: 83, soreness: 9, sleepQuality: 74, conditioning: player.attributes.stamina,
@@ -194,7 +195,7 @@ function executeActivity(career, id, venue = 'school', score = 50) {
     const who = id === 'family' ? 'family' : 'friend';
     life.happiness = clamp100(life.happiness + 4);
     life.stress = clamp100(life.stress - 5);
-    status.morale = clamp100(status.morale + 2);
+    if (!career.profile.naturalPlay) status.morale = clamp100(status.morale + 2);
     memory(career, who, id === 'date' ? 'I enjoyed our café date. Let’s do this again when you have an open day.' :
       'I’m glad we made time to catch up.', 4);
     life.traits.loyalty = clamp100(life.traits.loyalty + 1);
@@ -447,8 +448,17 @@ function sendMessage(career, command) {
   const { life, status } = career;
   const { id, value } = command;
   const contact = life.contacts[id];
-  if (!contact || !contactActions[id]?.includes(value)) throw new CareerError('That conversation is not available.');
+  if (!contact || !(contactActions[id]?.includes(value) || career.profile.naturalPlay && id === 'coach' && value === 'ask-aau')) throw new CareerError('That conversation is not available.');
   if (contact.last === life.day && contact.memory.at(-1)?.outgoing) throw new CareerError('You already contacted this person today.');
+  if (career.profile.naturalPlay && id === 'coach' && value === 'ask-aau') {
+    if (life.aauInquiry?.year === career.year) throw new CareerError('Coach already checked the club calendar for you this year.');
+    const recommended = contact.trust >= 52 && career.player.attributes.iq >= 61;
+    life.aauInquiry = { year: career.year, recommended };
+    memory(career, id, recommended ? 'I sent a recommendation to the local club staff. Their spring tryout will still decide your spot.' :
+      'Start with the public regional workouts. I don’t know enough about your game to recommend you yet.');
+    contact.memory.at(-1).outgoing = true;
+    return;
+  }
   if (career.profile.worldPlay && ['make-plans', 'practice-plan'].includes(value)) {
     life.plans ??= [];
     if (life.plans.some(({ contact: other }) => other === id)) throw new CareerError('You already have plans with this person.');
@@ -502,7 +512,7 @@ export function lifeCommand(career, command, recruiting) {
       },
     });
   }
-  if ((storyEvent(career) || grassrootsEvent(career)) && ['life-choice', 'advance-life', 'activity', 'drill'].includes(type)) {
+  if ((storyEvent(career) || grassrootsEvent(career)) && (type === 'life-choice' || type === 'advance-life' || !career.profile.naturalPlay && ['activity', 'drill'].includes(type))) {
     throw new CareerError('Respond to the current situation on Home before continuing.');
   }
   if (type === 'management') {
@@ -517,7 +527,7 @@ export function lifeCommand(career, command, recruiting) {
     return;
   }
   if (type === 'life-choice') return resolveGate(career, id);
-  if (dayGate(life) && ['activity', 'drill', 'advance-life'].includes(type)) throw new CareerError('Resolve today’s important event first.');
+  if (dayGate(life) && (type === 'advance-life' || !career.profile.naturalPlay && ['activity', 'drill'].includes(type))) throw new CareerError('Resolve today’s important event first.');
   if (type === 'advance-life') {
     const target = id === 'day' ? life.day + 1 : id === 'week' ? life.day + 7 : fixtureDay(career) ?? life.day + 7;
     if (basketballDate(career) === life.day) throw new CareerError('Resolve today’s scheduled basketball event first.');

@@ -112,3 +112,11 @@ Incoming freshmen, graduating seniors, independent player development and transf
 From a key moment in a new MyCareer save, choose **Take control**. Use the arrow keys or the on-screen direction pad. Shoot with Space or the Jumper button and aim to release at the gold mark. Drive closer before choosing Finish, or use Pass or Screen when the defender cuts off the lane. On defense use Contest while staying near the ball handler. Movement, separation and timing change the odds of the next possession. The server resolves the outcome and updates the real box score.
 
 Use the phone to make plans with a friend or ask a teammate to train. They can suggest a different day or turn down a request. Accepted plans appear on Home and use actual career time. Timed free throws and catch-and-shoot drills keep personal bests and feed skill development. Varsity milestones and previous matchup results come from played games.
+
+### Starting roles and career pace
+
+New MyCareer saves compare the prospect's basketball skills, physical fit and positional competition with their school's generated roster. A clear starter can open the season in the lineup. A prospect far behind the rotation can have zero projected varsity minutes and still receive spot minutes when game circumstances allow. Schools use the same comparison rules and field different fictional rosters. The original rotation rules remain active in existing saves.
+
+Player Builder offers seven starting basketball backgrounds. Choose one or use the weighted random option. An exceptional incoming player can make the preseason watch list, while varsity rankings and scholarship decisions still need scouting evidence. Primary scorers get more usage and may draw traps if teammates offer limited spacing.
+
+Home can advance to the next situation or game. Faster options can advance the calendar a week or simulate toward a tournament or AAU while preserving unresolved choices. Routine preparation uses existing routines. Use free time through the existing activities and phone, including asking your coach about a spring AAU recommendation.

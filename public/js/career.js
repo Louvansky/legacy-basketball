@@ -55,6 +55,15 @@ function clockText(seconds) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+function fastOptions(career, beforeGame) {
+  const options = element('details');
+  options.append(element('summary', 'Advance faster'));
+  if (beforeGame) options.append(actionButton('Advance one week', () => submit({ type: 'advance-life', id: 'week' })));
+  if (career.phase === 'regular') options.append(actionButton('Simulate to tournament', () => submit({ type: 'to-tournament' })));
+  if (career.year !== 'Senior') options.append(actionButton('Simulate to AAU season', () => submit({ type: 'to-aau' })));
+  return options;
+}
+
 function renderAction(career) {
   action.replaceChildren();
   const panel = element('div', undefined, 'lab-panel');
@@ -143,11 +152,11 @@ function renderAction(career) {
   } else if (career.life?.management && career.life.date < career.life.nextGame) {
     const { life } = career;
     const activity = life.preseason?.activity;
-    const eligible = activity && !life.trainingAvailability[activity] &&
+    const eligible = !career.naturalPlay && activity && !life.trainingAvailability[activity] &&
       !life.events.some((event) => event.id === activity && event.date === life.date);
     const next = [
-      ...(life.nextPreseason ? [{ date: life.nextPreseason.date, label: life.nextPreseason.name }] : []),
-      ...(life.nextExam ? [{ date: life.nextExam, label: 'Academic checkpoint' }] : []),
+      ...(!career.naturalPlay && life.nextPreseason ? [{ date: life.nextPreseason.date, label: life.nextPreseason.name }] : []),
+      ...(!career.naturalPlay && life.nextExam ? [{ date: life.nextExam, label: 'Academic checkpoint' }] : []),
       { date: life.nextGame, label: upcoming.label },
     ].sort((a, b) => a.date.localeCompare(b.date))[0];
     panel.append(element('p', 'On the calendar', 'status'),
@@ -158,12 +167,16 @@ function renderAction(career) {
     if (life.story && !eligible) controls.append(actionButton('Continue to next situation',
       () => submit({ type: 'advance-life', id: 'decision' }), 'button'));
     if (eligible) controls.append(actionButton('Join session', () => submit({ type: 'activity', id: activity, venue: 'school' }), 'button'));
-    if (!life.story) controls.append(actionButton('Go to game day', () => submit({ type: 'advance-life', id: 'game' })));
+    if (!life.story || career.naturalPlay) controls.append(actionButton('Go to game day', () => submit({ type: 'advance-life', id: 'game' })));
     const fastForward = actionButton(life.story ? 'Bulk simulate to next decision' : 'Simulate to next decision', () => submit({ type: 'bulk' }));
     if (life.story) {
       const options = element('details');
       options.append(element('summary', 'Advancement options'), fastForward);
-      panel.append(controls, options);
+      if (career.naturalPlay) {
+        const faster = fastOptions(career, true);
+        faster.append(fastForward);
+        panel.append(controls, faster);
+      } else panel.append(controls, options);
     } else {
       controls.append(fastForward);
       panel.append(controls);
@@ -187,6 +200,7 @@ function renderAction(career) {
         preview: 'Take control when your player is on the floor for key possessions.' },
       { id: 'bulk', label: 'Bulk simulate', preview: 'Advance to the next career decision or the end of the season.' },
     ]));
+    if (career.naturalPlay && (career.phase === 'regular' || career.year !== 'Senior')) panel.append(fastOptions(career, false));
   }
   action.append(panel);
 }
@@ -229,6 +243,10 @@ function render(career) {
     const info = element('div');
     info.append(element('p', 'LEGACY / MYCAREER', 'status'), element('h2', career.player.name),
       element('p', `${career.year} · ${career.player.position} · ${career.school}`));
+    if (career.naturalPlay) {
+      info.append(element('p', career.role, 'game-meta'));
+      if (career.recognition) info.append(element('p', career.recognition, 'game-meta'));
+    }
     const overall = element('div', undefined, 'career-overall');
     overall.append(element('strong', career.player.overall), element('span', 'OVR'));
     identity.append(info, overall);
@@ -275,7 +293,7 @@ async function submit(command) {
       ...save.state, commands: [...save.state.commands, command],
     } });
     const dialog = document.querySelector('#career-phone');
-    const anchor = dialog.open ? dialog.querySelector('button') : ['full', 'interactive', 'watch', 'bulk', 'moment', 'court', 'decision', 'advance-life', 'life-choice', 'story-choice', 'grassroots-choice', 'finish-live'].includes(command.type) && !action.hidden ?
+    const anchor = dialog.open ? dialog.querySelector('button') : ['full', 'interactive', 'watch', 'bulk', 'to-tournament', 'to-aau', 'moment', 'court', 'decision', 'advance-life', 'life-choice', 'story-choice', 'grassroots-choice', 'finish-live'].includes(command.type) && !action.hidden ?
       action.querySelector('h2') : report.querySelector('h2');
     anchor?.setAttribute('tabindex', '-1');
     anchor?.focus();

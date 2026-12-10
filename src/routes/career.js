@@ -52,7 +52,7 @@ function validLifeCommand({ type, id, value, venue }) {
 function validCommands(commands, limit, life = false) {
   return Array.isArray(commands) && commands.length <= limit && commands.every((command) =>
     command && typeof command === 'object' && (
-      ['full', 'interactive', 'bulk'].includes(command.type) || (life && ['finish-live', 'watch'].includes(command.type)) ||
+      ['full', 'interactive', 'bulk'].includes(command.type) || (life && ['finish-live', 'watch', 'to-tournament', 'to-aau'].includes(command.type)) ||
       (['decision', 'moment'].includes(command.type) && typeof command.id === 'string' && /^[a-z-]{1,24}$/.test(command.id)) ||
       (life && command.type === 'court' && Object.hasOwn(MOVES, command.id) &&
         typeof command.steps === 'string' && command.steps.length <= MAX_STEPS && /^[0-8]*$/.test(command.steps)) ||
@@ -87,7 +87,7 @@ career.post('/season', json({ limit: '160kb' }), (request, response) => {
   try {
     const replay = version === 1 ? replayCareer : replayHighSchool;
     const cleanedLegacy = legacy && { ...legacy, profile: { ...legacy.profile, name: legacy.profile.name.trim() } };
-    response.json(replay({ name: profile.name.trim(), schoolId: profile.schoolId, position: profile.position, seed: profile.seed, ...(version >= 3 && { build: profile.build }), ...(version === 4 && { life: profile.life, integrated: profile.integrated === true, activeStory: profile.activeStory === true, worldPlay: profile.worldPlay === true && profile.activeStory === true }) }, commands, cleanedLegacy));
+    response.json(replay({ name: profile.name.trim(), schoolId: profile.schoolId, position: profile.position, seed: profile.seed, ...(version >= 3 && { build: profile.build }), ...(version === 4 && { life: profile.life, integrated: profile.integrated === true, activeStory: profile.activeStory === true, worldPlay: profile.worldPlay === true && profile.activeStory === true, naturalPlay: profile.naturalPlay === true && profile.worldPlay === true && profile.activeStory === true && profile.integrated === true }) }, commands, cleanedLegacy));
   } catch (error) {
     if (!(error instanceof CareerError)) throw error;
     response.status(409).json({ error: error.message });

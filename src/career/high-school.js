@@ -1,3 +1,4 @@
+import { ENTRY_PROFILES } from '../../public/js/player-build.js';
 import { runGame, simulateGame } from '../simulation/game.js';
 import { generatePlayer, overallRating } from '../simulation/player.js';
 import { clamp, seededRandom } from '../simulation/random.js';
@@ -26,7 +27,7 @@ const checkpointAt = new Map([[0, 0], [5, 2], [12, 4], [18, 'development'], ['se
 
 function startYear(career, year, schoolId) {
   const generated = career.expanded ?
-    ecosystemTeams(career.profile.seed, year, career.programHistory) : programsForYear(career.profile.seed, year);
+    ecosystemTeams(career.profile.seed, year, career.programHistory, career.profile.naturalPlay) : programsForYear(career.profile.seed, year);
   let schools = career.profile.worldPlay ? firstRosters(generated) : attachClass(generated, career.pool, year);
   if (career.profile.worldPlay && year > 0) {
     const rollover = nextRosters(career, generated, year);
@@ -83,6 +84,23 @@ function newCareer(profile) {
     career.status.exposure = clamp(Math.round(school.exposure * .31) + (build.circumstances === 'Travel-ball veteran' ? 13 : 0), 0, 75);
     career.status.trust = build.difficulty === 'Long shot' ? 44 : build.difficulty === 'Challenging' ? 51 : 57;
     career.status.fatigue = build.circumstances === 'Travel-ball veteran' ? 12 : 5;
+    if (profile.naturalPlay) {
+      const entry = Object.hasOwn(ENTRY_PROFILES, build.circumstances) ? ENTRY_PROFILES[build.circumstances] : null;
+      career.status.trust = 57;
+      career.status.reputation = entry?.reputation ?? 30;
+      career.status.exposure = clamp(Math.round(school.exposure * .24) + (entry?.exposure ?? 0), 0, 85);
+      career.player.potential = Math.max(career.player.potential,
+        overallRating(career.player.primaryPosition, career.player.ceilings));
+      const plan = matchTeam(career);
+      const openingRole = plan.roster.find(({ id }) => id === playerId);
+      const details = `${openingRole.roleLabel} · ${Math.round(plan.rotation.find(({ playerId: id }) => id === playerId).minutes)} projected minutes. The staff compared current skills and positional competition.`;
+      career.life.messages.push({ sender: career.life.contacts.coach.name, text: details, date: dateLabel(career.life.day) });
+      if (entry?.exposure >= 42 && openingRole.overall >= 75) {
+        career.preseasonRecognition = 'National preseason watch list';
+        career.history.push({ title: career.preseasonRecognition, detail: 'Scouts know your incoming profile. Varsity production will determine your recruiting rank.', changes: [] });
+      }
+      career.history.push({ title: 'Opening rotation', detail: details, changes: [] });
+    }
     career.status.academics += build.circumstances === 'Development program' ? 5 : 0;
     for (const prospect of career.pool) {
       const team = career.schools.find(({ id }) => id === prospect.schoolId);
@@ -405,7 +423,7 @@ function completeGame(career, result) {
   }
   status.morale += won ? 1 : -2;
   status.fatigue += Math.round((line?.seconds ?? 0) / 125) - 10;
-  if ((career.week + 1) % 4 === 0) status.academics -= 2;
+  if (!career.profile.naturalPlay && (career.week + 1) % 4 === 0) status.academics -= 2;
   boundStatus(status);
   career.history.push({ title: fixture.kind,
     detail: `${won ? 'Won' : 'Lost'} ${own.points}–${other.points} vs. ${other.name}. ${played ? `${line.points} PTS in ${(line.seconds / 60).toFixed(1)} min. ` : 'DNP. '}${reason}.`,
@@ -466,7 +484,11 @@ function completeGame(career, result) {
     }
     if (career.year >= 1 && !story.recruitContact && !story.seen[`${career.year}-staff-check`]) {
       const staff = recruiting(career).colleges.find(({ status }) => ['Evaluating', 'Scholarship offer', 'Recruiting opportunity'].includes(status));
-      if (staff) story.recruitContact = { program: staff.name, reason: staff.reason, due: life.day + 1 };
+      if (staff) {
+        story.recruitContact = { program: staff.name, reason: staff.reason, due: life.day + 1 };
+        if (career.profile.naturalPlay) life.messages.push({ sender: `${staff.name} staff`,
+          text: staff.reason, date: entry.date });
+      }
     }
   }
   advanceBracket(career, fixture, result, won);
@@ -564,6 +586,7 @@ function pending(career) {
   }
   if (career.phase === 'complete' || career.active || career.resolvedWeeks.has(career.week)) return;
   const key = checkpointAt.get(career.phase === 'semifinal' ? 'semifinal' : career.week);
+  if (career.profile.naturalPlay) return;
   if (key === 'development') return {
     title: 'Earn a larger varsity role',
     situation: 'The coaches are evaluating late-season rotations. Choose varsity film or a development session.',
@@ -605,6 +628,11 @@ function advance(career, command) {
   }
   if (career.life && lifeDecision(career)) throw new CareerError('Resolve today’s personal event before continuing.');
   const decision = pending(career);
+  if (decision && career.profile.naturalPlay && command.type === 'to-aau' &&
+      career.phase === 'summer' && career.life.day < epoch(career.year) + 239) {
+    reachBasketballEvent(career);
+    return;
+  }
   if (decision) {
     const choice = command.type === 'decision' && decision.options.find(({ id }) => id === command.id);
     if (!choice) throw new CareerError('Choose an option for the current career decision.');
@@ -649,13 +677,22 @@ function advance(career, command) {
     return;
   }
   career.lastMoment = null;
-  if (command.type === 'bulk') {
+  const fast = career.profile.naturalPlay && ['to-tournament', 'to-aau'].includes(command.type);
+  if (command.type === 'bulk' || fast) {
+    const destination = command.type === 'to-tournament' ? (career.phase === 'regular' ? 'regular' : null) : null;
+    if (command.type === 'to-tournament' && destination === null) {
+      throw new CareerError('You have already reached this part of the calendar.');
+    }
     const life = career.life;
     if (life?.management) {
       life.collectAdvances = true;
       life.advancement = null;
     }
-    do { startGame(career, false); } while (!pending(career) && career.phase !== 'complete' && !(life && lifeDecision(career)));
+    if (!pending(career)) {
+      do { startGame(career, false); } while (!pending(career) && career.phase !== 'complete' &&
+        (!destination || career.phase === destination) && !(life && lifeDecision(career)));
+    }
+    if (command.type === 'to-aau' && career.phase === 'summer' && !lifeDecision(career)) reachBasketballEvent(career);
     if (life?.management) life.collectAdvances = false;
   } else if (command.type === 'watch' && career.profile.worldPlay) startGame(career, true, true);
   else if (['full', 'interactive'].includes(command.type)) startGame(career, command.type === 'interactive');
@@ -704,7 +741,7 @@ export function replayHighSchool(profile, commands, legacy) {
   const calendar = career.rounds.map((round, index) => {
     const { home, away, kind } = round.find(({ home, away }) => home.id === school.id || away.id === school.id);
     return { label: career.life ? dateLabel(epoch(year) + 87 + index * 4) : `Week ${index + 1}`, detail: `${kind} · ${away.name} at ${home.name}`, played: index < games.length,
-      checkpoint: checkpointAt.has(index) };
+      checkpoint: !career.profile.naturalPlay && checkpointAt.has(index) };
   });
   calendar.push({ label: 'Postseason', detail: 'Regional tournament or prep invitational', played: ['summer', 'senior-showcase', 'signing', 'complete'].includes(phase) },
     { label: 'Offseason', detail: 'Training, transfers, AAU, camp and recruiting', skipped: year === 3 });
@@ -714,7 +751,9 @@ export function replayHighSchool(profile, commands, legacy) {
     ...(career.life && { life: lifeView(career, colleges) }),
     objective: status.academics < 55 ? { title: 'Protect your eligibility', detail: 'Build an academic buffer with homework or tutoring before the next checkpoint.' } :
       career.phase === 'summer' ? { title: 'Use the offseason to develop', detail: 'Choose training, rest or competition around what your scouting profile needs.' } :
-      career.phase === 'complete' ? null : own?.starter ? (rank.rank == null ?
+      career.phase === 'complete' ? null : own?.role === 'Primary scorer' ?
+        { title: 'Lead the varsity offense', detail: 'Create efficient looks against defenses that can key on you. Use your minutes to help the program win.' } :
+      own?.starter ? (rank.rank == null ?
         { title: 'Earn an evaluation', detail: 'Build a sample of efficient play and seek stronger competition through showcases or summer basketball.' } :
         { title: 'Sustain your varsity role', detail: 'Keep contributing while protecting your readiness for the next matchup.' }) :
         { title: 'Earn regular rotation minutes', detail: 'Use preseason reps, film and efficient decisions to build a case with your coach.' },
@@ -726,14 +765,15 @@ export function replayHighSchool(profile, commands, legacy) {
         secondaryArchetype: player.secondaryArchetype, ceilings: player.ceilings,
       }) },
     status, eligible: status.academics >= academicMin,
+    ...(career.profile.naturalPlay && { recognition: career.preseasonRecognition ?? null }),
     academics: { gpa: gpa(status), warning: status.academics < 57, cutoff: '2.00' }, role: own?.role ?? 'Academically ineligible',
     averages: [seasonStats.points, seasonStats.assists, seasonStats.offensiveRebounds + seasonStats.defensiveRebounds]
       .map((value) => appearances ? (value / appearances).toFixed(1) : '—'),
-    scouting: appearances ? `${appearances} varsity appearances · ${player.archetype} · ${rank.overall} OVR` : 'Scouting report updates after your first varsity minutes.',
+    scouting: !appearances && career.preseasonRecognition ? `${career.preseasonRecognition} · No varsity games yet` : appearances ? `${appearances} varsity appearances · ${player.archetype} · ${rank.overall} OVR` : 'Scouting report updates after your first varsity minutes.',
     year: years[year], phase, games, roster, archives: career.archives, standings: ordered, seasonStats, careerStats,
     ...(career.activeKind && { activeKind: career.activeKind }),
     ...(career.profile.worldPlay && { worldPlay: true, grassroots: publicGrassroots(career.grassroots) }),
-    upcoming, calendar, lastGame: career.lastGame ?? null, moment: career.moment ?? null,
+    naturalPlay: Boolean(career.profile.naturalPlay), upcoming, calendar, lastGame: career.lastGame ?? null, moment: career.moment ?? null,
     lastMoment: career.lastMoment ?? null, decision: publicDecision(pending(career)), history,
     finish: phase === 'complete' ? (career.life?.graduationPending ? 'Career complete · graduation pending' : 'High school career complete') : null, news: career.news,
     ...(career.expanded && { ecosystem: true, rankingHistory: career.rankingHistory, schoolHistory: career.programHistory[school.id],

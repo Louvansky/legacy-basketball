@@ -27,6 +27,7 @@ export function storyEvent(career) {
   const story = life.story;
   if (!story || career.active || phase === 'complete') return null;
   const offset = schoolYear(life);
+  const natural = career.profile.naturalPlay;
   const open = ['regular', 'semifinal', 'final', 'sectional'].includes(phase);
   const { coach, friend, family, teacher } = life.contacts;
   const space = dailyPlan(career).remaining;
@@ -36,7 +37,7 @@ export function storyEvent(career) {
     ({ key: `${year}-${key}`, category, title, situation, characters, options, previous, support, date: dateLabel(life.day) });
   const unseen = (key) => !story.seen[`${year}-${key}`];
 
-  if (open && !battle && offset >= 5 && offset <= 67 && unseen('rotation-open')) {
+  if (!natural && open && !battle && offset >= 5 && offset <= 67 && unseen('rotation-open')) {
     const rival = incumbent(career);
     return event('rotation-open', 'Basketball', positionBattle[year],
       `${coach.name} is testing both you and ${rival.name} at ${career.player.primaryPosition}. Choose a focus before the staff watches you against the first unit.`,
@@ -75,7 +76,7 @@ export function storyEvent(career) {
   if (open && offset >= 20 && offset <= 42 && unseen('friend')) {
     return event('friend', 'Personal life', year >= 2 ? 'A night away from basketball' : 'A birthday invitation',
       year >= 2 ? `${friend.name} asks you to get together before the season gets crowded.` :
-        `${friend.name} is having a small birthday get-together and wants you there. It falls on an afternoon you could use to train.`,
+        `${friend.name} is having a small birthday get-together and wants you there. They’d like to see you before the season gets busy.`,
       [friend.name], [
         choice('friend-go', 'Go to the get-together', 'Use 75 minutes for the invitation. Make a memory and take a break from basketball.', space < 75),
         choice('friend-reschedule', 'Suggest a quieter afternoon', 'Keep your day open and make a plan to follow up later.'),
@@ -88,7 +89,7 @@ export function storyEvent(career) {
         choice('friend-pass', 'Send your best and pass', 'Let them know you are unavailable without committing to another date.'),
       ], 'You suggested meeting another day.');
   }
-  if (open && unseen('school-work') && offset >= 24 &&
+  if (open && (!natural || life.backlog >= 9 || career.status.academics < 56) && unseen('school-work') && offset >= 24 &&
       ((year === 0 && offset <= 29) || life.backlog >= 7 || career.status.academics < 56)) {
     return event('school-work', 'Academics', life.backlog >= 7 ? `${teacher.name} flags an assignment backlog` : 'Your first progress report',
       life.backlog >= 7 ? `${life.backlog} workload points remain outstanding. An after-school plan is available before grades become an eligibility issue.` :
@@ -99,7 +100,7 @@ export function storyEvent(career) {
         choice('teacher-later', 'Keep your existing plans', 'Preserve your time. Missing work still counts at the next checkpoint.'),
       ], teacher.memory.at(-1)?.text, `Current GPA: ${(career.status.academics / 25).toFixed(2)}. Varsity cutoff: 2.00.`);
   }
-  if (life.injury && unseen('medical-check')) {
+  if (!natural && life.injury && unseen('medical-check')) {
     return event('medical-check', 'Personal life', 'The trainer sets a recovery plan',
       `The simulated trainer ruled you out with a ${life.injury.name.toLowerCase()}. Your clearance window still applies even if you feel ready.`,
       ['Athletic trainer'], [
@@ -135,7 +136,7 @@ export function storyEvent(career) {
         choice('camp-local', 'Keep the local route open', 'Save your time and review the free option at the camp decision.'),
       ], null, `Available cash: $${life.cash}. Camp invitations are still evaluated separately.`);
   }
-  if (open && story.firstStart && life.day > story.firstStart.day && unseen('first-start')) {
+  if (!natural && open && story.firstStart && life.day > story.firstStart.day && unseen('first-start')) {
     return event('first-start', 'Milestone', 'Your first varsity start',
       `${family.name} saw you start against ${story.firstStart.opponent}. They want to mark the moment before the next game.`, [family.name], [
         choice('first-start-talk', 'Celebrate at home', 'Use an hour to spend time together and mark the milestone.', space < 60),
@@ -151,7 +152,7 @@ export function storyEvent(career) {
         choice('prospect-pass', 'Keep it on the court', 'Leave the relationship as a competitive matchup for now.'),
       ]);
   }
-  if (open && story.gameNews && unseen(story.gameNews.kind) && life.day >= story.gameNews.due) {
+  if (!natural && open && story.gameNews && unseen(story.gameNews.kind) && life.day >= story.gameNews.due) {
     const { kind, opponent, detail } = story.gameNews;
     return event(kind, 'Basketball', kind === 'rival-review' ? 'A close matchup is turning into a rivalry' : 'A film session after a tough night',
       detail, [coach.name, opponent], [
@@ -159,7 +160,7 @@ export function storyEvent(career) {
         choice('game-move', 'Keep preparing for the next game', 'Protect your time and let your existing routine run.'),
       ]);
   }
-  if (open && unseen('staff-check') && story.recruitContact && life.day >= story.recruitContact.due) {
+  if (!natural && open && unseen('staff-check') && story.recruitContact && life.day >= story.recruitContact.due) {
     const contact = story.recruitContact;
     return event('staff-check', 'Recruiting', `${contact.program} asks for another look`, contact.reason,
       [`${contact.program} staff`], [

@@ -147,3 +147,82 @@ test('higher catch-and-shoot drill scores carry into development', () => {
   assert.equal(high.life.drillBests['catch-shoot'], 95);
   assert.ok(high.life.progress.threePoint > low.life.progress.threePoint);
 });
+
+test('identical freshman builds face real roster competition and finish routine days automatically', (t) => {
+  function season(schoolId, circumstances) {
+    const prospect = { ...profile, schoolId, naturalPlay: true, build: { ...profile.build, circumstances } };
+    const opening = replayHighSchool(prospect, []);
+    const commands = [{ type: 'advance-life', id: 'game' }];
+    let state = replayHighSchool(prospect, commands);
+    for (let step = 0; step < 10 && !state.games.length; step++) {
+      const event = state.life.decision;
+      if (event) {
+        const id = event.options.find(({ id, disabled }) => id === 'friend-go' && !disabled)?.id ??
+          event.options.find(({ disabled }) => !disabled).id;
+        commands.push({ type: event.command ?? 'life-choice', id });
+      } else {
+        commands.push({ type: 'full' });
+      }
+      state = replayHighSchool(prospect, commands);
+    }
+    assert.equal(state.games.length, 1);
+    assert.equal(state.life.story.battle, null);
+    assert.ok(commands.length <= 5);
+    const line = state.games[0].line;
+    return {
+      recognition: opening.recognition, role: opening.role, minutes: (line?.seconds ?? 0) / 60, projected: state.games[0].expectedMinutes,
+      attempts: line?.fieldGoalsAttempted ?? 0, exposure: opening.status.exposure, rank: opening.rank.rank,
+      teammates: opening.roster.filter(({ id, starter }) => id !== 'career-player' && starter)
+        .map(({ overall }) => overall), score: [state.games[0].score, state.games[0].allowed],
+      inputs: commands.length, plan: opening.objective.title,
+    };
+  }
+
+  const comparisons = Object.fromEntries(['marion-thomas', 'east-orange', 'benedicts', 'montverde']
+    .map((id) => [id, season(id, 'Talented local player')]));
+  const elite = season('marion-thomas', 'Elite incoming freshman');
+  const average = season('marion-thomas', 'Average freshman');
+  t.diagnostic(JSON.stringify({ comparisons, elite, average }));
+  assert.equal(comparisons['marion-thomas'].role, 'Varsity starter');
+  assert.ok(comparisons['marion-thomas'].projected > comparisons.montverde.projected);
+  assert.ok(comparisons['marion-thomas'].minutes > comparisons.montverde.minutes);
+  assert.ok(comparisons.montverde.exposure > comparisons['marion-thomas'].exposure);
+  assert.equal(elite.recognition, 'National preseason watch list');
+  assert.ok(elite.exposure > average.exposure && elite.projected > average.projected);
+});
+
+test('natural-career fast simulation preserves personal invitations and the spring club choice', () => {
+  const prospect = { ...profile, naturalPlay: true, build: { ...profile.build, circumstances: 'Elite incoming freshman' } };
+  const commands = [{ type: 'message', id: 'coach', value: 'ask-aau' }, { type: 'to-aau' }];
+  let state = replayHighSchool(prospect, commands);
+  assert.equal(state.games.length, 0);
+  assert.ok(state.life.aauInquiry.recommended);
+  assert.match(state.life.decision.title, /birthday/);
+  for (let step = 0; step < 20 && !state.life.decision?.key.includes('grassroots-invite'); step++) {
+    const event = state.life.decision;
+    if (event) {
+      const choice = event.options.find(({ disabled }) => !disabled);
+      commands.push({ type: event.command ?? 'life-choice', id: choice.id });
+    } else {
+      commands.push({ type: 'to-aau' });
+    }
+    state = replayHighSchool(prospect, commands);
+  }
+  assert.equal(state.phase, 'summer');
+  assert.match(state.life.decision.key, /grassroots-invite/);
+  assert.equal(state.aau.length, 0);
+  assert.equal(state.calendar.filter(({ checkpoint }) => checkpoint).length, 0);
+  assert.ok(state.archives[0].games >= 22);
+});
+
+test('natural careers can open with a primary scorer or a developmental reserve', () => {
+  const scoringBuild = { ...profile.build, archetype: 'Scoring guard', secondaryArchetype: 'Sharpshooter' };
+  const dominant = replayHighSchool({ ...profile, naturalPlay: true,
+    build: { ...scoringBuild, circumstances: 'Elite incoming freshman' } }, []);
+  assert.equal(dominant.role, 'Primary scorer');
+  assert.equal(dominant.objective.title, 'Lead the varsity offense');
+  const raw = replayHighSchool({ ...profile, schoolId: 'montverde', naturalPlay: true,
+    build: { ...profile.build, circumstances: 'Raw prospect' } }, []);
+  assert.equal(raw.role, 'Developmental reserve');
+  assert.equal(raw.roster.find(({ id }) => id === 'career-player').minutes, 0);
+});

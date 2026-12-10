@@ -62,12 +62,14 @@ export function dailyPlan(career) {
   return { free, remaining: Math.max(0, free - life.used), obligations, school, practice, game };
 }
 
+const academicCheckpoint = (life) => [24, 70, 144, 210].includes(schoolYear(life));
+
 export function dayGate(life) {
   const offset = schoolYear(life);
   if (life.resolved.includes(life.day)) return null;
   if (!life.story && preseasonSession(life)?.decision) return 'rotation';
-  if ([24, 70, 144, 210].includes(offset)) {
-    if (!life.management || offset === 144 || life.backlog >= 9 || life.management === 'full') return 'exam';
+  if (academicCheckpoint(life)) {
+    if (life.naturalPlay ? life.backlog >= 9 : !life.management || offset === 144 || life.backlog >= 9 || life.management === 'full') return 'exam';
   }
   if (!life.story && offset === 42) return life.contacts.family.bond >= 52 ? 'family' : 'check-in';
   return null;
@@ -76,6 +78,11 @@ export function dayGate(life) {
 export function finishDay(career) {
   const { life } = career;
   const plan = dailyPlan(career);
+  if (life.naturalPlay && academicCheckpoint(life) && !life.resolved.includes(life.day) && !dayGate(life)) {
+    const change = life.backlog < 4 ? 2 : 0;
+    career.status.academics = clamp(career.status.academics + change, 0, 100);
+    life.resolved.push(life.day);
+  }
   if (plan.school) {
     life.attendance++;
     if (!life.entries.some((entry) => entry.day === life.day && ['homework', 'tutoring'].includes(entry.id))) {

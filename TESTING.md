@@ -132,3 +132,20 @@ The same walkthrough continued to the coach meeting, a teammate workout, the fir
 - Across 120 identical seeded first-possession matchups per branch, a timed jumper produced 38 field goals and an early release produced 23. This counts field goals per called possession, including trips that ended before an attempt. In the tested Marion P. Thomas possession, both timing branches made the same three-pointer. Timing changes probabilities.
 - The contact test compared the same save and calendar advance with and without a proactively scheduled visit. The scheduled branch completed a real activity, recorded a classmate memory and finished with higher happiness. A higher catch-and-shoot drill score also produced more three-point development progress.
 - Local Chrome checked desktop keyboard movement at 1280 px and mobile-emulated touch controls at 390 px, submitting and restoring an in-game choice in varsity, the AAU tryout and the AAU tournament. These are functional checks. Enjoyment, the 15–30 minute target, physical-phone behavior and Vercel deployment remain unverified.
+
+## Roster-driven roles and fewer mandatory stops
+
+Seed 11, identical talented local point guard. Each career reached its first game in three inputs, including an actual personal invitation. Exposure uses the game's 0–100 scale. Attempts are field-goal attempts from the first game's box score.
+
+| School | Opening role | Minutes | FGA | Initial exposure |
+| --- | --- | ---: | ---: | ---: |
+| Marion P. Thomas Charter | Starter | 23.4 | 4 | 11 |
+| East Orange Campus | Reserve | 8.7 | 4 | 15 |
+| St. Benedict’s Prep | Reserve | 8.6 | 1 | 21 |
+| Montverde Academy | Reserve | 4.2 | 2 | 25 |
+
+At Marion P. Thomas the elite floor general started, played 30.5 minutes and took 18 shots. The average version came off the bench, played 13.6 minutes and took three shots. An elite scoring guard started with the primary scorer role. A raw point guard at Montverde opened with zero projected varsity minutes. A fast-forward test stopped first for a personal invitation and later for the spring club decision. The coach inquiry recorded a recommendation without awarding an AAU roster spot.
+
+Local Chrome at 1280 px and 390 px exercised Player Builder, randomized and selected backgrounds, advanced toward a game, resolved a personal invitation and restored the save after reload. These fixed-seed comparisons and browser smoke checks cover local gameplay. Season-wide balance and production remain unverified.
+
+The complete Node suite passed all 36 tests.

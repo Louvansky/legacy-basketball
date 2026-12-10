@@ -60,20 +60,43 @@ export function matchTeam(career) {
       Math.round((school.roster.find(({ id }) => id === starterId).overall - overallRating(player.primaryPosition, player.attributes)) * 0.7), 48, 80);
   const relationship = career.life?.management ? (career.life.contacts.coach.bond - 54) * .17 : 0;
   const trust = clamp(status.trust + relationship + (career.life?.story?.rotationEdge ?? 0), 0, 100);
-  const start = trust >= threshold;
+  const natural = career.profile?.naturalPlay && !career.clubEvaluation;
+  const overall = overallRating(player.primaryPosition, player.attributes);
+  const starter = school.roster.find(({ id }) => id === starterId);
+  const physicalFit = (athlete) => {
+    const idealHeight = { PG: 72, SG: 75, SF: 77, PF: 79, C: 81 }[player.primaryPosition];
+    const reach = (athlete.wingspan ?? athlete.height + 3) - (idealHeight + 3);
+    return clamp(reach * (['PF', 'C'].includes(player.primaryPosition) ? .45 : .23), -4, 4);
+  };
+  const score = (athlete, rating = athlete.overall) => rating + physicalFit(athlete);
+  const varsityEdge = score(player, overall) - score(starter) + (trust - 57) * .09;
+  const alternate = natural && school.roster.find((athlete) =>
+    athlete.primaryPosition === player.secondaryPosition && !school.startingLineup.includes(athlete.id));
+  const primaryEdge = score(player, overall) - score(backup);
+  const alternateEdge = alternate ? overallRating(player.secondaryPosition, player.attributes) - alternate.overall - 5 : -Infinity;
+  const backupEdge = Math.max(primaryEdge, alternateEdge);
+  const start = natural ? varsityEdge >= 0 : trust >= threshold;
+  const projected = start ? clamp(22 + varsityEdge * .6, 21, 31) :
+    backupEdge < -10 ? 0 : clamp(10 + backupEdge * .65, 2, 19);
+  const scoring = ({ attributes: a }) => Math.max(a.finishing, a.midrange, a.threePoint) * .78 + a.handling * .22;
+  const established = (career.games?.length ?? 0) >= 4 && (career.seasonStats?.points ?? 0) / career.games.length >= 18;
+  const lead = natural && start && (established || scoring(player) > Math.max(...school.roster
+    .filter(({ id }) => id !== starterId && school.startingLineup.includes(id)).map(scoring)));
+  const role = start ? (lead ? 'Primary scorer' : 'Varsity starter') : projected === 0 ? 'Developmental reserve' : 'Varsity reserve';
   const replaced = start ? starterId : backup.id;
-  const athletes = school.roster.map((entry) => entry.id === replaced ? {
-    ...player, overall: overallRating(player.primaryPosition, player.attributes),
+  const careerAthlete = {
+    ...player, overall,
     fatigue: clamp(status.fatigue + (career.life ?
       Math.max(0, 75 - career.life.energy) * .4 + career.life.soreness * .14 : 0), 0, 100),
     confidence: clamp(53 + status.morale * 0.28 + (career.life ?
       (career.life.traits.confidence - 55) * .10 - career.life.stress * .06 : 0), 40, 85),
     ...(career.life?.management && { integrated: true }),
     ...(career.life && { signatures: career.life.signatures.map(({ id }) => id) }),
-    chemistry: status.chemistry, roleLabel: career.year === undefined ? (start ? 'Freshman starter' : 'Freshman reserve') : (start ? 'Varsity starter' : 'Varsity reserve'),
+    chemistry: status.chemistry, roleLabel: career.year === undefined ? (start ? 'Freshman starter' : 'Freshman reserve') : (natural ? role : start ? 'Varsity starter' : 'Varsity reserve'),
+    ...(natural && { role: projected === 0 ? 'development' : start ? 'starter' : 'reserve', leadOption: lead }),
     responsibilities: player.build ? {
       usage: clamp(1 + (player.attributes.finishing + player.attributes.midrange + player.attributes.threePoint - 183) * .009 -
-        (player.attributes.passing - 63) * .007, .65, 1.65),
+        (player.attributes.passing - 63) * .007 + (lead ? .30 : 0), .65, lead ? 1.95 : 1.65),
       creation: clamp(1 + (player.attributes.passing - 57) * .041 +
         (career.life?.signatures.some(({ id }) => id === 'floor-reader') ? .08 : 0), .65, 2.1),
       spacing: clamp(1 + (player.attributes.threePoint - 57) * .045 +
@@ -84,16 +107,24 @@ export function matchTeam(career) {
       spacing: ['Stretch big', 'Three-and-D wing'].includes(player.archetype) ? 1.35 : 1,
       helpDefense: player.archetype === 'Rim protector' ? 1.45 : 1,
     },
-  } : entry);
+  };
+  const athletes = natural ? [...school.roster, careerAthlete] :
+    school.roster.map((entry) => entry.id === replaced ? careerAthlete : entry);
   const partnerId = start ? backup.id : starterId;
   const target = school.rotation.find(({ playerId: id }) => id === replaced).minutes;
   const partner = school.rotation.find(({ playerId: id }) => id === partnerId).minutes;
   const shift = clamp((trust - 57) * 0.12, -target * 0.5, Math.min(partner * 0.5, 29 - target));
+  const donors = new Set(natural && !start && alternateEdge > primaryEdge
+    ? [starterId, backup.id, alternate.id] : [starterId, backup.id]);
+  const donorMinutes = school.rotation.reduce((sum, slot) => sum + (donors.has(slot.playerId) ? slot.minutes : 0), 0);
+  const playerMinutes = Math.min(projected, donorMinutes);
   return {
     ...school, ...(career.life?.management && { integrated: true }), roster: athletes, chemistry: Math.round(clamp((school.chemistry + status.chemistry) / 2 +
       (career.life?.management ? (career.life.contacts.teammate.bond - 54) * .15 : 0), 0, 100)),
     startingLineup: school.startingLineup.map((id) => id === replaced ? playerId : id),
-    rotation: school.rotation.map((slot) => {
+    rotation: natural ? [...school.rotation.map((slot) => donors.has(slot.playerId)
+      ? { ...slot, minutes: slot.minutes * (1 - playerMinutes / Math.max(1, donorMinutes)) }
+      : slot), { playerId, minutes: playerMinutes }] : school.rotation.map((slot) => {
       if (slot.playerId === replaced) return { ...slot, playerId, minutes: target + shift };
       if (slot.playerId === partnerId) return { ...slot, minutes: partner - shift };
       return slot;

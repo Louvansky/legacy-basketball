@@ -33,6 +33,9 @@ export function homeBriefing(career, go) {
     for (const plan of life.upcomingPlans ?? []) {
       today.append(element('p', `${shortDate(plan.date)} · ${plan.activity === 'friends' ? 'Catch up' : 'Workout'} with ${plan.name}`));
     }
+    if (career.naturalPlay && !moment && !finish && life.remaining > 0) {
+      today.append(actionButton('Use free time', () => go('life', 'daily')));
+    }
     results.push(today);
   }
   if (objective) {

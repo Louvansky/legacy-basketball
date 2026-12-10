@@ -2,6 +2,9 @@ export function readDefense(attack, defense, target) {
   if (!attack.team.tactical && !defense.team.tactical) return 'base';
   const plan = defense.team.scheme;
   if (target && target.stats.points >= 10 && target.stats.fieldGoalsMade >= 4) return 'trap';
+  if (target?.player.leadOption && target.player.responsibilities.usage >= 1.55 &&
+      target.stats.fieldGoalsAttempted >= 3 &&
+      attack.lineup.filter((entry) => entry !== target).every(({ player }) => player.attributes.threePoint < 75)) return 'trap';
   if (plan === 'press') return 'press';
   if (plan === 'zone') return 'zone';
   if (plan === 'switch') return 'switch';

@@ -223,6 +223,9 @@ export function phone(career, submit, category) {
     row.append(element('summary', `${contact.name} · ${contact.role} · Bond ${contact.bond}`),
       element('p', contact.priority, 'game-meta'),
       buttons((contactChoices[id] ?? []).map(([value, label]) => [label, { type: 'message', id, value }]), submit));
+    if (career.naturalPlay && id === 'coach' && life.aauInquiry?.year !== life.year) {
+      row.append(button('Ask about AAU tryouts', () => submit({ type: 'message', id, value: 'ask-aau' })));
+    }
     for (const event of contact.memory.slice(-2)) row.append(element('p', event.text));
     list.append(row);
   }

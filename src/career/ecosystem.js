@@ -29,7 +29,7 @@ const prep = [
 
 export const ECOSYSTEM = [...NJ_PROGRAMS, ...prep];
 
-export function ecosystemTeams(seed, year, legacy = {}) {
+export function ecosystemTeams(seed, year, legacy = {}, natural = false) {
   const nextName = playerNamer(seededRandom((seed + year * 17431) >>> 0));
   return ECOSYSTEM.map((program, index) => {
     const profile = legacy[program.id];
@@ -37,7 +37,7 @@ export function ecosystemTeams(seed, year, legacy = {}) {
     const school = { ...program, prestige };
     return {
       ...generateTeam({
-        ...school, talent: Math.round(48 + prestige * .28 + school.depth * .025),
+        ...school, talent: Math.round(natural ? 70 + (prestige - 74) * .52 + (school.depth - 73) * .10 : 48 + prestige * .28 + school.depth * .025),
         style: ['balanced', 'perimeter', 'inside', 'transition'][index % 4], pace: index % 7 - 3,
       }, 'highSchool', (seed + year * 911 + index * 389) >>> 0, nextName),
       ...school, group: school.network, ...(profile && { legacy: profile }),

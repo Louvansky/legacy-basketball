@@ -104,7 +104,7 @@ function eligibleTeam(career, tryout) {
   const aau = career.grassroots;
   const base = aau.teams[0];
   const promoted = tryout || aau.role === 'Starter';
-  return matchTeam({ ...career, school: base,
+  return matchTeam({ ...career, clubEvaluation: true, school: base,
     status: { ...career.status, academics: Math.max(50, career.status.academics), trust: promoted ? 91 : 49, chemistry: aau.chemistry } });
 }
 
@@ -121,7 +121,7 @@ export function completeGrassroots(career, result) {
     const skill = Math.round((career.player.attributes.handling + career.player.attributes.perimeterDefense +
       career.player.attributes.finishing + career.player.attributes.threePoint) / 4);
     const read = (line?.assists ?? 0) * 3 + (line?.steals ?? 0) * 3 + (line?.points ?? 0) * .65 -
-      (line?.turnovers ?? 0) * 3 + (aau.prospect ? 2 : 0);
+      (line?.turnovers ?? 0) * 3 + (aau.prospect ? 2 : 0) + (life.aauInquiry?.year === career.year && life.aauInquiry.recommended ? 2 : 0);
     aau.tryout = { line, score: [result.home.points, result.away.points] };
     const score = skill + read;
     aau.role = score >= aau.program.bar + 12 ? 'Starter' : 'Reserve';

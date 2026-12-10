@@ -1,5 +1,5 @@
 import {
-  ARCHETYPES, ATTRIBUTE_LABELS, CIRCUMSTANCES, DIFFICULTIES, FRAMES, HANDS, MAX_CUSTOM_POINTS,
+  ARCHETYPES, ATTRIBUTE_LABELS, ENTRY_PROFILES, FRAMES, HANDS, MAX_CUSTOM_POINTS,
   POSITIONS, STATES, archetypesFor, buildRatings, formatHeight, positionOptions, schoolProjection,
   validateBuild, weightLimits,
 } from './player-build.js';
@@ -20,14 +20,13 @@ const schoolDetail = document.querySelector('#school-detail');
 const filters = Object.fromEntries(['state', 'county', 'type', 'conference', 'prestige', 'track', 'role']
   .map((key) => [key, document.querySelector(`#${key}-filter`)]));
 const backgrounds = {
-  'Local newcomer': 'Start with a local profile. Earn attention through games and exposure opportunities.',
-  'Development program': 'Start with extra fundamentals and a stronger academic baseline.',
-  'Travel-ball veteran': 'Start with more visibility and some game-ready skills, along with extra fatigue.',
-};
-const difficultyNotes = {
-  Balanced: 'Standard starting skills and coach trust.',
-  Challenging: 'Start with slightly lower skills and coach trust.',
-  'Long shot': 'Start with lower skills and limited coach trust. Win your opportunities over time.',
+  'Raw prospect': 'Less polished today, with room to develop.',
+  'Average freshman': 'A typical starting skill base. Your school determines what that earns.',
+  'Talented local player': 'Game-ready skills and a local reputation.',
+  'Middle-school standout': 'More developed skills and recognition beyond your school.',
+  'Elite incoming freshman': 'Advanced skills, higher ceilings and an established scouting profile.',
+  'Physically gifted prospect': 'Speed, length-independent athleticism and stronger finishing tools.',
+  'Undersized skilled guard': 'Advanced guard skills with a smaller frame. Choose PG or SG and a height of 5′11″ or shorter.',
 };
 let schools = [];
 let step = 0;
@@ -49,7 +48,7 @@ function snapshot() {
     position: get('position'), secondaryPosition: get('secondaryPosition'),
     height: Number(get('height')), weight: Number(get('weight')), wingspan: Number(get('wingspan')),
     frame: get('frame'), hand: get('hand'), archetype: get('archetype'), secondaryArchetype: get('secondaryArchetype'),
-    circumstances: get('circumstances'), difficulty: get('difficulty'),
+    circumstances: get('circumstances'), difficulty: 'Balanced',
     custom: Object.fromEntries([...customFields.querySelectorAll('input')].map((input) => [input.dataset.attribute, Number(input.value)])),
   };
 }
@@ -104,7 +103,7 @@ function renderPreview() {
       element('span', `${starting} → ${values.ceilings[key]}`, 'rating-value'));
     return row;
   }));
-  document.querySelector('#background-note').textContent = `${backgrounds[build.circumstances] ?? ''} ${difficultyNotes[build.difficulty] ?? ''}`;
+  document.querySelector('#background-note').textContent = `${backgrounds[build.circumstances] ?? ''}`;
   const primary = ARCHETYPES[build.archetype]?.focuses;
   const secondary = ARCHETYPES[build.secondaryArchetype]?.focuses;
   document.querySelector('#style-note').textContent = [
@@ -175,7 +174,7 @@ async function createCareer() {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   const life = { background: fields.lifeBackground.value, personality: fields.lifePersonality.value,
     goal: fields.lifeGoal.value, jersey: Number(fields.jersey.value), romance: fields.romance.checked };
-  const state = { version: 4, profile: { name, schoolId, position: build.position, seed, build, life, integrated: true, activeStory: true, worldPlay: true }, commands: [] };
+  const state = { version: 4, profile: { name, schoolId, position: build.position, seed, build, life, integrated: true, activeStory: true, worldPlay: true, naturalPlay: true }, commands: [] };
   const response = await fetch('/api/career/season', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state),
   });
@@ -190,8 +189,8 @@ function setup() {
   form.noValidate = true;
   for (const [key, values] of Object.entries({
     lifeBackground: BACKGROUNDS, lifePersonality: PERSONALITIES, lifeGoal: GOALS,
-    state: STATES, position: POSITIONS, frame: FRAMES, hand: HANDS, difficulty: DIFFICULTIES, circumstances: CIRCUMSTANCES,
-  })) setOptions(fields.namedItem(key), values, ({ state: 'NJ', frame: 'Balanced' })[key]);
+    state: STATES, position: POSITIONS, frame: FRAMES, hand: HANDS, circumstances: Object.keys(ENTRY_PROFILES),
+  })) setOptions(fields.namedItem(key), values, ({ state: 'NJ', frame: 'Balanced', circumstances: 'Average freshman' })[key]);
   for (const [key, title] of Object.entries(ATTRIBUTE_LABELS)) {
     const label = element('label', title);
     const input = element('input');
@@ -200,6 +199,14 @@ function setup() {
     label.append(input);
     customFields.append(label);
   }
+  document.querySelector('#random-background').addEventListener('click', () => {
+    const bag = ['Raw prospect', 'Average freshman', 'Average freshman', 'Average freshman',
+      'Average freshman', 'Talented local player', 'Talented local player', 'Middle-school standout',
+      'Physically gifted prospect', 'Elite incoming freshman'];
+    if (['PG', 'SG'].includes(fields.position.value) && Number(fields.height.value) <= 71) bag.push('Undersized skilled guard');
+    fields.circumstances.value = bag[Math.floor(Math.random() * bag.length)];
+    renderPreview();
+  });
   refreshConstraints();
   renderPreview();
   showStep(0);

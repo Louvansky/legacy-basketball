@@ -35,6 +35,17 @@ export const FRAMES = ['Lean', 'Balanced', 'Power'];
 export const HANDS = ['Right', 'Left'];
 export const DIFFICULTIES = ['Balanced', 'Challenging', 'Long shot'];
 export const CIRCUMSTANCES = ['Local newcomer', 'Development program', 'Travel-ball veteran'];
+export const ENTRY_PROFILES = {
+  'Raw prospect': { change: -6, ceiling: 2, reputation: 18, exposure: 0 },
+  'Average freshman': { change: 0, ceiling: 0, reputation: 28, exposure: 0 },
+  'Talented local player': { change: 6, ceiling: 2, reputation: 45, exposure: 3 },
+  'Middle-school standout': { change: 11, ceiling: 3, reputation: 60, exposure: 14 },
+  'Elite incoming freshman': { change: 18, ceiling: 6, reputation: 74, exposure: 42 },
+  'Physically gifted prospect': { change: 3, ceiling: 3, reputation: 43, exposure: 6,
+    specialties: ['speed', 'vertical', 'strength', 'finishing'] },
+  'Undersized skilled guard': { change: 3, ceiling: 3, reputation: 39, exposure: 4,
+    specialties: ['handling', 'passing', 'threePoint', 'iq'] },
+};
 export const MAX_CUSTOM_POINTS = 12;
 export const STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
 
@@ -72,7 +83,10 @@ export function validateBuild(build) {
   if (!(archetype === 'Custom' || archetypesFor(position).includes(archetype)) ||
       (secondaryArchetype !== '' && (!archetypesFor(secondaryPosition).includes(secondaryArchetype) ||
         archetype === secondaryArchetype))) return 'Choose archetypes that fit both positions.';
-  if (!DIFFICULTIES.includes(difficulty) || !CIRCUMSTANCES.includes(circumstances)) return 'Choose a starting background and difficulty.';
+  if (!DIFFICULTIES.includes(difficulty) || !(CIRCUMSTANCES.includes(circumstances) || Object.hasOwn(ENTRY_PROFILES, circumstances))) return 'Choose a starting background and difficulty.';
+  if (circumstances === 'Undersized skilled guard' && (!['PG', 'SG'].includes(position) || height > 71)) {
+    return 'Choose a guard position and a height of 5′11″ or shorter for the undersized skilled background.';
+  }
   if (archetype === 'Custom') {
     if (!custom || typeof custom !== 'object' || Array.isArray(custom) ||
         Object.entries(custom).some(([key, points]) => !keys.includes(key) || !Number.isInteger(points) || points < 0 || points > 5) ||
@@ -85,6 +99,7 @@ export function validateBuild(build) {
 
 export function buildRatings(build) {
   const { height, weight, wingspan, frame, position, archetype, secondaryArchetype, circumstances, difficulty } = build;
+  const entry = Object.hasOwn(ENTRY_PROFILES, circumstances) ? ENTRY_PROFILES[circumstances] : null;
   const size = height - 75;
   const reach = wingspan - height - 3;
   const mass = (weight - (151 + (height - 66) * 5.3)) / 10;
@@ -111,9 +126,9 @@ export function buildRatings(build) {
       (s < 0 ? 0 : [4, 3, 2][s]) - (secondary.length ? .65 : 0) + (custom[key] ?? 0) * 2.65 - buildTax * 2.65;
     const context = circumstances === 'Development program' && ['iq', 'stamina', 'passing'].includes(key) ? 2 :
       circumstances === 'Travel-ball veteran' && ['finishing', 'handling', 'perimeterDefense'].includes(key) ? 2 : 0;
-    const hardship = difficulty === 'Long shot' ? 3 : difficulty === 'Challenging' ? 1 : 0;
-    const opening = 60 + (index % 4 - 1.5) * .75 + bias[key] + focus + context - hardship;
-    ceilings[key] = clamp(Math.round(79 + bias[key] * 1.23 + focus * 1.25), 49, 95);
+    const hardship = entry ? 0 : difficulty === 'Long shot' ? 3 : difficulty === 'Challenging' ? 1 : 0;
+    const opening = 60 + (index % 4 - 1.5) * .75 + bias[key] + focus + context - hardship + (entry?.change ?? 0) + (entry?.specialties?.includes(key) ? 9 : 0);
+    ceilings[key] = clamp(Math.round(79 + bias[key] * 1.23 + focus * 1.25 + (entry?.ceiling ?? 0)), 49, entry ? 97 : 95);
     start[key] = clamp(Math.round(opening), 33, ceilings[key] - 7);
   }
   const order = [...keys].sort((a, b) => start[b] - start[a]);
