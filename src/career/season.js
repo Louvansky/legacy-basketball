@@ -1,3 +1,4 @@
+import { courtRead, startControl, stepControl } from '../../public/js/components/possession-controls.js';
 import { runGame, simulateGame } from '../simulation/game.js';
 import { generatePlayer, overallRating } from '../simulation/player.js';
 import { clamp, seededRandom } from '../simulation/random.js';
@@ -177,11 +178,18 @@ function startGame(career, interactive) {
   else career.moment = result.value;
 }
 
-export function resolveCareerMoment(career, id, complete = finishGame) {
+export function resolveCareerMoment(career, id, complete = finishGame, steps) {
   const before = career.moment;
   const choice = before?.options.find((option) => option.id === id);
   if (!choice) throw new CareerError('Choose an action from the current game moment.');
-  const outcome = career.active.next(id).value;
+  let input = id;
+  if (steps !== undefined) {
+    if (!before.control || !before.onCourt) throw new CareerError('Live court controls are unavailable for this possession.');
+    const initial = startControl(before, before.onCourt);
+    const court = [...steps].reduce((state, direction) => stepControl(state, direction, before.control), initial);
+    input = { action: id, court: courtRead(court, before.control, id) };
+  }
+  const outcome = career.active.next(input).value;
   const changes = [
     ['PTS', 'points'], ['FGA', 'fieldGoalsAttempted'], ['FTA', 'freeThrowsAttempted'],
     ['AST', 'assists'], ['TO', 'turnovers'], ['PF', 'fouls'], ['STL', 'steals'], ['BLK', 'blocks'],

@@ -73,7 +73,7 @@ function action(attack, defense, rules, period, random, choice, report) {
   const distributor = pass ? user : weighted(random, attack.lineup, ({ player, fatigue }) =>
     Math.max(12, player.attributes.passing - fatigue * 0.25) ** 3 * player.responsibilities.creation);
   const a = shooter.player.attributes;
-  const type = floater ? 'midrange' : drive ? 'finishing' : onBall ?
+  const type = choice?.court && plan === 'shoot' ? choice.court.shotType : floater ? 'midrange' : drive ? 'finishing' : onBall ?
     (a.threePoint >= a.midrange + 5 ? 'threePoint' : 'midrange') : shotType(attack, shooter, random);
   const three = type === 'threePoint';
   const atRim = type === 'finishing';
@@ -125,7 +125,8 @@ function action(attack, defense, rules, period, random, choice, report) {
     (floater && d.interiorDefense > 70 ? .032 + (a.finishing - 65) * .001 : 0) -
     (scheme === 'zone' && atRim ? .042 : 0) - (scheme === 'trap' && !pass ? .049 : 0) -
     (help && atRim ? .037 : 0) + (help && three ? .035 : 0) +
-    (pass && plan === 'skip-pass' && scheme === 'zone' ? .037 : 0), 0.14, 0.81);
+    (pass && plan === 'skip-pass' && scheme === 'zone' ? .037 : 0) +
+    (choice?.court ? choice.court.bonus * (guarding ? -1 : 1) : 0), 0.14, 0.81);
 
   const shootingFoul = random() < clamp((atRim ? 0.13 : three ? 0.021 : 0.06) +
     speedGap * 0.0007 + defender.fatigue * 0.0005 +
@@ -152,7 +153,8 @@ function action(attack, defense, rules, period, random, choice, report) {
   }
 
   if (report) report.push({ kind: 'shot', player: shooter.player.id, passer: assisted ? passer.player.id : null,
-    type, made, x: atRim ? 50 : three ? 72 : 39, y: atRim ? 89 : three ? 62 : floater ? 78 : 72,
+    type, made, x: atRim ? 50 : choice?.court && plan === 'shoot' ? choice.court.x : three ? 72 : 39,
+    y: atRim ? 89 : choice?.court && plan === 'shoot' ? choice.court.y : three ? 62 : floater ? 78 : 72,
     label: `${shooter.player.name} ${made ? 'makes' : 'misses'} ${atRim ? 'at the rim' : three ? 'from three' : floater ? 'a floater' : 'a jumper'}` });
   shooter.stats.fieldGoalsAttempted++;
   if (three) shooter.stats.threesAttempted++;

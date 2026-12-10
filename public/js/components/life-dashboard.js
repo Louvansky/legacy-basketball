@@ -112,30 +112,32 @@ function daily(career, submit, mode) {
   return [preferences, routines];
 }
 
-function timingDrill(career, submit, parent, venue) {
+function timingDrill(career, submit, parent, venue, id) {
   const { life } = career;
   const group = element('div', undefined, 'life-drill');
-  const info = element('p', 'Release three free throws inside the gold window.');
+  const three = id === 'catch-shoot';
+  const info = element('p', `Release three ${three ? 'catch-and-shoot jumpers' : 'free throws'} inside the gold window.`);
   const track = element('div', undefined, 'timing-track');
   const target = element('i');
   const marker = element('b');
   track.setAttribute('aria-hidden', 'true');
   track.append(target, marker);
-  const width = Math.max(5, Math.min(21, 10 + (career.player.attributes.freeThrow - 55) * .16 + (life.energy - 55) * .08));
+  const width = Math.max(5, Math.min(21, 10 + (career.player.attributes[three ? 'threePoint' : 'freeThrow'] - 55) * .16 + (life.energy - 55) * .08));
   target.style.width = `${width}%`;
   let start = 0;
   let position = 0;
   let attempts = 0;
   let total = 0;
   let live = false;
+  const interval = three ? 1300 : 1750;
   const animate = (time) => {
     if (!live || !group.isConnected) return;
-    const cycle = ((time - start) % 1750) / 1750;
+    const cycle = ((time - start) % interval) / interval;
     position = cycle <= .5 ? cycle * 200 : (1 - cycle) * 200;
     marker.style.left = `${position}%`;
     requestAnimationFrame(animate);
   };
-  const release = button('Begin free throws', () => {
+  const release = button(three ? 'Begin shooting drill' : 'Begin free throws', () => {
     if (!live) {
       live = true;
       start = performance.now();
@@ -151,7 +153,7 @@ function timingDrill(career, submit, parent, venue) {
     if (attempts === 3) {
       live = false;
       release.disabled = true;
-      submit({ type: 'drill', id: 'free-throws', venue, value: Math.round(total / 3) });
+      submit({ type: 'drill', id, venue, value: Math.round(total / 3) });
     }
   });
   group.append(info, track, release);
@@ -171,7 +173,7 @@ function development(career, submit) {
   const drills = element('div');
   const simulate = button('Simulate workout', () => submit({ type: 'activity', id: action.select.value, venue: venue.select.value }));
   const interactive = button('Play interactive drill', () => {
-    if (action.select.value === 'free-throws') timingDrill(career, submit, drills, venue.select.value);
+    if (action.select.value !== 'film') timingDrill(career, submit, drills, venue.select.value, action.select.value);
     else drills.replaceChildren(element('p', life.clinic.prompt),
       buttons(life.clinic.answers.map((answer, index) => [answer, { type: 'drill', id: 'film', value: index, venue: venue.select.value }]), submit));
   });
@@ -182,7 +184,7 @@ function development(career, submit) {
     const reason = life.trainingAvailability[selected] ?? (life.cash < setting.cost ? 'This venue is outside your budget.' : null);
     hint.textContent = reason ?? `${workout.minutes} min · ${workout.energy} energy · ${ATTRIBUTE_LABELS[workout.skill]}`;
     simulate.disabled = Boolean(reason);
-    interactive.hidden = !['free-throws', 'film'].includes(selected);
+    interactive.hidden = !['free-throws', 'catch-shoot', 'film'].includes(selected);
     interactive.disabled = Boolean(reason);
     drills.replaceChildren();
   }
@@ -194,6 +196,8 @@ function development(career, submit) {
     action.field, venue.field, hint, simulate, interactive, drills);
   return [
     main,
+    ...(life.drillBests ? [tablePanel('Personal bests', ['Drill', 'Score'], Object.entries(life.drillBests)
+      .map(([id, score]) => [ACTIVITIES[id].name, `${score}/100`]))] : []),
     tablePanel('Development progress', ['Attribute', 'Rating', 'Ceiling', 'Progress'], Object.entries(career.player.attributes)
       .map(([key, value]) => [ATTRIBUTE_LABELS[key], value, career.player.ceilings[key], `${life.progress[key] ?? 0}/100`])),
     section('Signature skills', life.signatures.length ? life.signatures.map(({ name }) => name).join(' · ') :

@@ -55,6 +55,11 @@ export function createLife(profile, player, school) {
     },
     ...(romance && { connection: 'Friends' }),
   };
+  if (profile.worldPlay) {
+    const teammate = school.roster[0];
+    life.contacts.teammate.playerId = teammate.id;
+    life.contacts.teammate.priority = `${teammate.archetype} · Wants a bigger role, prefers extra reps to talking about the depth chart`;
+  }
   if (profile.activeStory) beginStories(life);
   return life;
 }
@@ -313,6 +318,17 @@ function advanceDays(career, target) {
       if ([24, 70, 210].includes(schoolYear(life)) && !dayGate(life)) jobs.push({ id: 'homework' });
       else if (life.energy < 40 || life.soreness > 60) jobs.unshift({ id: 'rest' });
     }
+    if (life.plans?.length) {
+      for (const plan of life.plans.filter(({ day }) => day <= life.day)) {
+        const error = executeActivity(career, plan.activity, 'school');
+        const text = error ? `We couldn't make today work. ${error}` : plan.activity === 'friends'
+          ? 'I’m glad we made time to catch up away from basketball.'
+          : 'Good session. Next time let’s trade who leads the workout.';
+        memory(career, plan.contact, text, error ? 0 : 2);
+        log(career, plan.activity, text, error ? 'Plan fell through' : 'Plan completed');
+      }
+      life.plans = life.plans.filter(({ day }) => day > life.day);
+    }
     for (const { id, organized } of jobs) {
       if (executeActivity(career, id, 'school')) {
         summary.skipped++;
@@ -362,6 +378,7 @@ export function changeLifeYear(career, year) {
       name: school.roster[0].name, role: 'Teammate', priority: 'Earn a place in the varsity rotation',
       bond: 42, trust: 42, memory: [], last: life.day,
     };
+    if (career.profile.worldPlay) life.contacts.teammate.playerId ??= school.roster[0].id;
     life.schoolId = school.id;
     life.stress = clamp100(life.stress + 7);
     memory(career, 'friend', 'The new school changes our routine. We can still make time to keep in touch.', -3);
@@ -432,6 +449,21 @@ function sendMessage(career, command) {
   const contact = life.contacts[id];
   if (!contact || !contactActions[id]?.includes(value)) throw new CareerError('That conversation is not available.');
   if (contact.last === life.day && contact.memory.at(-1)?.outgoing) throw new CareerError('You already contacted this person today.');
+  if (career.profile.worldPlay && ['make-plans', 'practice-plan'].includes(value)) {
+    life.plans ??= [];
+    if (life.plans.some(({ contact: other }) => other === id)) throw new CareerError('You already have plans with this person.');
+    const tomorrow = life.day + 1;
+    const alternate = weekday(tomorrow) !== 6 && (contact.bond < 55 || basketballDate(career) === tomorrow);
+    const day = tomorrow + Number(alternate);
+    const accepted = contact.bond >= 38 && day < epoch(life.year + 1) && life.plans.every((plan) => plan.day !== day);
+    if (accepted) life.plans.push({ contact: id, day, activity: value === 'make-plans' ? 'friends' : 'catch-shoot' });
+    const reply = accepted
+      ? `${alternate ? 'Tomorrow is tight. How about' : 'I’m free'} ${dateLabel(day)}? I’ve saved the time.`
+      : 'I can’t make time right now. Ask me again after my schedule clears.';
+    memory(career, id, reply);
+    contact.memory.at(-1).outgoing = true;
+    return;
+  }
   const replies = {
     'ask-advice': 'Protect some time for school, rest, and the people you care about. We can talk again when you need it.',
     'share-news': 'Thanks for telling me how you are doing. I want to hear about the work as much as the results.',
@@ -497,6 +529,13 @@ export function lifeCommand(career, command, recruiting) {
     const score = type === 'activity' ? 50 : id === 'film' ? (value === question.correct ? 100 : 15) : value;
     const error = executeActivity(career, id, venue, score);
     if (error) throw new CareerError(error);
+    if (type === 'drill' && career.profile.worldPlay) {
+      life.drillBests ??= {};
+      if (score > (life.drillBests[id] ?? -1)) {
+        life.drillBests[id] = score;
+        log(career, id, `${ACTIVITIES[id].name} · ${score}/100`, 'New training best');
+      }
+    }
     return;
   }
   if (type === 'routine') {
@@ -594,6 +633,7 @@ export function lifeView(career, colleges) {
   const question = FILM_QUESTIONS[life.day % FILM_QUESTIONS.length];
   return {
     ...life, date: now, age, goalMet, remaining, injuryRisk: risk(life),
+    upcomingPlans: (life.plans ?? []).map(({ contact, day, activity }) => ({ name: life.contacts[contact].name, date: dateLabel(day), activity })),
     calendarBlocked: basketballDate(career) === life.day,
     preseason: preseasonSession(life), nextPreseason: nextPreseason(life),
     nextBasketballEvent: basketballDate(career) == null ? null : dateLabel(basketballDate(career)),

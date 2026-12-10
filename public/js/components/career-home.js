@@ -30,6 +30,9 @@ export function homeBriefing(career, go) {
     if (life.stressNote) today.append(element('p', life.stressNote));
     const focus = ACTIVITIES[life.priority];
     if (focus?.skill) today.append(element('p', `${focus.name} · ${life.progress[focus.skill] ?? 0}/100 toward the next grade`, 'game-meta'));
+    for (const plan of life.upcomingPlans ?? []) {
+      today.append(element('p', `${shortDate(plan.date)} · ${plan.activity === 'friends' ? 'Catch up' : 'Workout'} with ${plan.name}`));
+    }
     results.push(today);
   }
   if (objective) {
@@ -52,6 +55,10 @@ export function homeBriefing(career, go) {
       `${shortDate(from)} → ${shortDate(to)}${summary.length ? ` · ${summary.join(' · ')}` : ''}`);
     if (organized.length) report.append(element('p', organized.join(' · '), 'game-meta'));
     results.push(report);
+  }
+  const milestone = life?.milestones?.at(-1);
+  if (milestone && (life.date === milestone.date || life.gameReview && !life.advancement)) {
+    results.push(block(milestone.title, milestone.detail, 'home-objective'));
   }
   const development = life?.latestActivity ?? career.history.at(-1);
   if (development) {

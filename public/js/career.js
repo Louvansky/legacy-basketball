@@ -82,7 +82,7 @@ function renderAction(career) {
       element('h3', `${moment.away.name} ${moment.away.points} – ${moment.home.points} ${moment.home.name}`),
       element('p', `Matchup: ${moment.matchup.name} · ${moment.matchup.overall} OVR · ${moment.matchup.position} · ${moment.matchup.perimeterDefense} perimeter defense · ${moment.matchup.finishing} finishing`),
       element('p', `${moment.player.points} PTS · ${moment.player.fieldGoalsMade}/${moment.player.fieldGoalsAttempted} FG · ${moment.player.fouls} fouls · ${moment.player.fatigue} fatigue`),
-      ...(moment.onCourt ? [liveCourt(moment)] : []), choices(moment.options, 'moment'));
+      ...(moment.onCourt ? [liveCourt(moment, submit)] : []), choices(moment.options, 'moment'));
     if (career.worldPlay) panel.append(actionButton('Simulate remaining game',
       () => submit({ type: 'finish-live' })));
     if (moment.plays?.length) {
@@ -170,6 +170,12 @@ function renderAction(career) {
     }
   } else {
     panel.append(element('h2', upcoming.label), element('p', `${upcoming.away} at ${upcoming.home}`));
+    if (upcoming.opponentRecord) panel.append(element('p', `${upcoming.opponent} · ${upcoming.opponentRecord.join('–')}`, 'game-meta'));
+    if (upcoming.meetings?.length) {
+      const last = upcoming.meetings.at(-1);
+      panel.classList.add('situation', 'situation-basketball');
+      panel.append(element('p', `Last meeting · ${last.won ? 'Won' : 'Lost'} ${last.score}–${last.allowed} · ${shortDate(last.date)}`, 'game-meta'));
+    }
     if (upcoming.opponentRank) panel.append(element('p', `Opponent: #${upcoming.opponentRank} ${upcoming.opponent} in the simulated team rankings.`, 'game-meta'));
     if (!career.eligible) panel.append(element('p', 'Academic ineligibility: your player will sit out under the simulated school rules.'));
     if (career.life?.injury) panel.append(element('p', `Medical sit-out: ${career.life.injury.name} · ${career.life.injury.remaining} days until simulated clearance.`));
@@ -269,7 +275,7 @@ async function submit(command) {
       ...save.state, commands: [...save.state.commands, command],
     } });
     const dialog = document.querySelector('#career-phone');
-    const anchor = dialog.open ? dialog.querySelector('button') : ['full', 'interactive', 'watch', 'bulk', 'moment', 'decision', 'advance-life', 'life-choice', 'story-choice', 'grassroots-choice', 'finish-live'].includes(command.type) && !action.hidden ?
+    const anchor = dialog.open ? dialog.querySelector('button') : ['full', 'interactive', 'watch', 'bulk', 'moment', 'court', 'decision', 'advance-life', 'life-choice', 'story-choice', 'grassroots-choice', 'finish-live'].includes(command.type) && !action.hidden ?
       action.querySelector('h2') : report.querySelector('h2');
     anchor?.setAttribute('tabindex', '-1');
     anchor?.focus();

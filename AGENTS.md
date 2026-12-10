@@ -27,3 +27,4 @@
 - Surface required scenes through Home and preserve the active decision or possession during save replay.
 - Resolve school games, practice scrimmages and grassroots games through the shared possession engine. Keep varsity and club statistics separate while feeding both into scouting.
 - Identify fictional school ratings, rosters, club memberships, tournament formats and eligibility approximations in the interface or documentation.
+- Resolve live half-court inputs on the server with the same fixed-step rules used by the preview. Persist input commands and derive the resulting box score through the shared engine.

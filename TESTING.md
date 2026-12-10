@@ -124,3 +124,11 @@ The same walkthrough continued to the coach meeting, a teammate workout, the fir
 - The seeded Marion P. Thomas test completed 22 varsity games, four club tournament games, and the transition to sophomore year. It used interactive practice, varsity, AAU tryout, and AAU tournament decisions and reproduced each active scene from serialized commands. Club members each had four games in the standings. The club finished runner-up with scores of 54–32, 33–47, 56–40 and 40–45. Accepting the varsity introduction added Dario Hayes as a contact. Declining the same introduction did not.
 - A local headless Chrome smoke test used real Express responses with saved varsity, AAU tryout, and AAU tournament situations. It checked ten lineup markers, submitted a possession choice, and confirmed that reloading restored the resulting situation. It checked varsity at 1280 px and both AAU situations at 390 px for horizontal page overflow and page errors.
 - These are local checks. They do not verify production deployment, full circuit structures, or long-run transfer and recruiting balance.
+
+## Playable possessions and player agency
+
+- The full Node suite passed 33 tests.
+
+- Across 120 identical seeded first-possession matchups per branch, a timed jumper produced 38 field goals and an early release produced 23. This counts field goals per called possession, including trips that ended before an attempt. In the tested Marion P. Thomas possession, both timing branches made the same three-pointer. Timing changes probabilities.
+- The contact test compared the same save and calendar advance with and without a proactively scheduled visit. The scheduled branch completed a real activity, recorded a classmate memory and finished with higher happiness. A higher catch-and-shoot drill score also produced more three-point development progress.
+- Local Chrome checked desktop keyboard movement at 1280 px and mobile-emulated touch controls at 390 px, submitting and restoring an in-game choice in varsity, the AAU tryout and the AAU tournament. These are functional checks. Enjoyment, the 15–30 minute target, physical-phone behavior and Vercel deployment remain unverified.

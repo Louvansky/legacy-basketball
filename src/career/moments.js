@@ -61,7 +61,11 @@ export function createMoments(playerId, teamId, extended = false) {
       matchup: { name: matchup.name, position: matchup.primaryPosition, overall: matchup.overall,
         perimeterDefense: matchup.attributes.perimeterDefense, finishing: matchup.attributes.finishing },
       player: { ...stats, fatigue: Math.round(user.fatigue) },
-      ...(extended && { defense: defensivePlan, instructions: defensivePlan === 'trap' ? 'Move the ball before the trap closes.' :
+      ...(extended && { control: {
+        offense: onOffense, handling: user.player.attributes.handling, speed: user.player.attributes.speed, fatigue: user.fatigue,
+        opponentSpeed: matchup.attributes.speed, midrange: user.player.attributes.midrange,
+        threePoint: user.player.attributes.threePoint,
+      }, defense: defensivePlan, instructions: defensivePlan === 'trap' ? 'Move the ball before the trap closes.' :
         defensivePlan === 'zone' ? 'Shift the zone before attacking the paint.' :
           defensivePlan === 'press' ? 'Use an early passing outlet against pressure.' : 'Read the matchup before committing.' }),
       options: options.map(([id, label, preview]) => ({ id, label, preview })),

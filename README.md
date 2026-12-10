@@ -106,3 +106,9 @@ Start a new career in Player Builder and select Marion P. Thomas Charter in Newa
 In games, **Watch live** advances between live checkpoints, **Play key moments** pauses for tactical decisions, and **Simulate remaining game** completes a game already in progress. The half-court display shows the current lineup and recorded shots. It uses a simplified layout. Live decisions and their consequences survive a reload. New builds enable this path by default. Existing saves keep their original progression rules.
 
 Incoming freshmen, graduating seniors, independent player development and transfer evaluations change fictional school rosters between seasons. New Jersey public sectional and group rounds, nonpublic draws and independent prep paths use simplified gameplay eligibility and brackets. Program histories reflect simulated results. Club names, rosters and circuit memberships are fictional, and the modeled summer tournament uses pool play and finals. [NJSIAA boys and girls basketball](https://www.njsiaa.org/sports/basketball-boys-girls) · [Nike EYBL](https://nikeeyb.com/)
+
+### Take control on the half court
+
+From a key moment in a new MyCareer save, choose **Take control**. Use the arrow keys or the on-screen direction pad. Shoot with Space or the Jumper button and aim to release at the gold mark. Drive closer before choosing Finish, or use Pass or Screen when the defender cuts off the lane. On defense use Contest while staying near the ball handler. Movement, separation and timing change the odds of the next possession. The server resolves the outcome and updates the real box score.
+
+Use the phone to make plans with a friend or ask a teammate to train. They can suggest a different day or turn down a request. Accepted plans appear on Home and use actual career time. Timed free throws and catch-and-shoot drills keep personal bests and feed skill development. Varsity milestones and previous matchup results come from played games.

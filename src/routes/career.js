@@ -1,3 +1,4 @@
+import { MAX_STEPS, MOVES } from '../../public/js/components/possession-controls.js';
 import { json, Router } from 'express';
 import { CareerError, replayCareer, SCHOOLS } from '../career/season.js';
 import { validateBuild } from '../../public/js/player-build.js';
@@ -36,7 +37,7 @@ function validLifeCommand({ type, id, value, venue }) {
   if (type === 'advance-life') return ['day', 'week', 'game', 'decision'].includes(id);
   if (type === 'activity') return listed(ACTIVITIES, id) && listed(ENVIRONMENTS, venue);
   if (type === 'drill') return listed(ENVIRONMENTS, venue) && Number.isInteger(value) && (
-    id === 'free-throws' && value >= 0 && value <= 100 || id === 'film' && value >= 0 && value <= 2
+    ['free-throws', 'catch-shoot'].includes(id) && value >= 0 && value <= 100 || id === 'film' && value >= 0 && value <= 2
   );
   if (type === 'routine') return Number.isInteger(value) && value >= 0 && value <= 6 && (id === 'none' || listed(ACTIVITIES, id));
   if (type === 'habit') return listed(HABITS, id) && [0, 1].includes(value);
@@ -53,11 +54,13 @@ function validCommands(commands, limit, life = false) {
     command && typeof command === 'object' && (
       ['full', 'interactive', 'bulk'].includes(command.type) || (life && ['finish-live', 'watch'].includes(command.type)) ||
       (['decision', 'moment'].includes(command.type) && typeof command.id === 'string' && /^[a-z-]{1,24}$/.test(command.id)) ||
+      (life && command.type === 'court' && Object.hasOwn(MOVES, command.id) &&
+        typeof command.steps === 'string' && command.steps.length <= MAX_STEPS && /^[0-8]*$/.test(command.steps)) ||
       (life && validLifeCommand(command))
     ));
 }
 
-career.post('/season', json({ limit: '96kb' }), (request, response) => {
+career.post('/season', json({ limit: '160kb' }), (request, response) => {
   if (!request.is('application/json')) return response.status(415).json({ error: 'Send career data as JSON.' });
   const { version, profile, commands, legacy } = request.body ?? {};
   if (![1, 2, 3, 4].includes(version)) return response.status(400).json({ error: 'This career save format is unavailable.' });

@@ -411,6 +411,33 @@ function completeGame(career, result) {
     detail: `${won ? 'Won' : 'Lost'} ${own.points}–${other.points} vs. ${other.name}. ${played ? `${line.points} PTS in ${(line.seconds / 60).toFixed(1)} min. ` : 'DNP. '}${reason}.`,
     changes: [] });
   if (career.life) recordLifeGame(career, entry);
+  if (career.profile.worldPlay && career.life) {
+    const life = career.life;
+    const opponentId = (fixture.home.id === school.id ? fixture.away : fixture.home).id;
+    const teammate = life.contacts.teammate;
+    const teammateLine = own.players.find(({ id, dnp }) => id === teammate.playerId && !dnp);
+    if (played && teammateLine && (career.games.length === 1 || (entry.label.includes('rival') && Math.abs(entry.score - entry.allowed) <= 7))) {
+      const text = won
+        ? `Remember ${entry.opponent}? We both played. I'm saving that ${entry.score}–${entry.allowed} score.`
+        : `I'm still thinking about the ${entry.allowed}–${entry.score} loss to ${entry.opponent}. Want to get some reps in before the next one?`;
+      teammate.memory.push({ date: entry.date, text });
+      life.messages.push({ sender: teammate.name, date: entry.date, text });
+    }
+    life.matchupHistory ??= {};
+    const meetings = life.matchupHistory[opponentId] ??= [];
+    meetings.push({ date: entry.date, score: entry.score, allowed: entry.allowed, won });
+    life.milestones ??= [];
+    const rebounds = played ? line.offensiveRebounds + line.defensiveRebounds : 0;
+    const doubleDouble = played && [line.points, rebounds, line.assists, line.steals, line.blocks].filter((total) => total >= 10).length >= 2;
+    for (const [name, earned] of [['First varsity basket', played && line.fieldGoalsMade > 0],
+      ['First varsity start', played && line.starter], ['First varsity double-double', doubleDouble]]) {
+      if (earned && !life.milestones.some(({ title }) => title === name)) {
+        const milestone = { title: name, detail: `${entry.opponent} · ${line.points} PTS · ${rebounds} REB · ${line.assists} AST`, date: entry.date };
+        life.milestones.push(milestone);
+        career.history.push({ ...milestone, changes: [] });
+      }
+    }
+  }
   if (career.profile.worldPlay && !career.life.basketballContact && !career.life.prospectMeeting && career.games.length === 1) {
     const opposingSchool = fixture.home.id === school.id ? fixture.away : fixture.home;
     const grades = new Map(opposingSchool.roster.map(({ id, grade }) => [id, grade]));
@@ -568,8 +595,8 @@ function advance(career, command) {
       complete(career, result.value);
       return;
     }
-    if (command.type !== 'moment') throw new CareerError('Resolve the current possession before continuing.');
-    resolveCareerMoment(career, command.id, complete);
+    if (command.type !== 'moment' && !(career.profile.worldPlay && command.type === 'court')) throw new CareerError('Resolve the current possession before continuing.');
+    resolveCareerMoment(career, command.id, complete, command.type === 'court' ? command.steps : undefined);
     return;
   }
   if (career.life && ['life-choice', 'story-choice', 'grassroots-choice', 'enable-story', 'activity', 'drill', 'routine', 'habit', 'message', 'relationship', 'finance', 'gear', 'post', 'advance-life', 'management', 'priority'].includes(command.type)) {
@@ -661,8 +688,13 @@ export function replayHighSchool(profile, commands, legacy) {
   const fixture = ownFixture(career);
   const ordered = standings(career);
   const opponent = fixture && (fixture.home.id === school.id ? fixture.away : fixture.home);
+  const opponentStanding = opponent && ordered.find(({ id }) => id === opponent.id);
   const upcoming = fixture && { label: fixture.kind, home: fixture.home.name, away: fixture.away.name,
-    opponent: opponent.name, opponentRank: ordered.findIndex(({ id }) => id === opponent.id) + 1 };
+    opponent: opponent.name,
+    ...(career.profile.worldPlay && {
+      meetings: career.life?.matchupHistory?.[opponent.id]?.slice(-3) ?? [],
+      opponentRecord: [opponentStanding?.wins ?? 0, opponentStanding?.losses ?? 0],
+    }), opponentRank: ordered.findIndex(({ id }) => id === opponent.id) + 1 };
   const plan = matchTeam(career);
   const roster = plan.roster.map(({ id, name, primaryPosition, overall, archetype, roleLabel, attributes }) => ({
     id, name, position: primaryPosition, overall, archetype, role: roleLabel, attributes,

@@ -78,7 +78,7 @@ export function* runGame(home, away, { level, seed, rules = RULES[level], moment
           updateLineup(defense, elapsed, regulation, defense.points - attack.points, rules.foulLimit, true);
           tick(defense, 0);
         }
-      }, choice && choice !== 'watch' ? { playerId: moment.playerId, action: choice } : undefined, events);
+      }, choice && choice !== 'watch' ? { playerId: moment.playerId, ...(typeof choice === 'string' ? { action: choice } : choice) } : undefined, events);
       if (trace) {
         const details = attack.players.flatMap(({ player, stats }, index) => {
           const [points, turnovers, attempts] = prior[index];
