@@ -175,7 +175,7 @@ async function createCareer() {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
   const life = { background: fields.lifeBackground.value, personality: fields.lifePersonality.value,
     goal: fields.lifeGoal.value, jersey: Number(fields.jersey.value), romance: fields.romance.checked };
-  const state = { version: 4, profile: { name, schoolId, position: build.position, seed, build, life, integrated: true, activeStory: true }, commands: [] };
+  const state = { version: 4, profile: { name, schoolId, position: build.position, seed, build, life, integrated: true, activeStory: true, worldPlay: true }, commands: [] };
   const response = await fetch('/api/career/season', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state),
   });

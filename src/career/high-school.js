@@ -8,11 +8,13 @@ import { simulateOffscreen } from './offscreen.js';
 import { ARCHETYPES } from '../../public/js/player-build.js';
 import { applyBuildCeilings, maturation, maturePlayer, useBuild } from './physical.js';
 import { discover, observe, realRecruiting, scoutingEvidence } from './scouting.js';
-import { createMoments } from './moments.js';
+import { createMoments, watchMoments } from './moments.js';
 import { attachClass, developProspects, prospectPool, rankProspects, recruitingInterest } from './recruiting.js';
 import { buildSchedule, programsForYear } from './schools.js';
 import { CareerError, matchTeam, playerId, replayCareer, resolveCareerMoment } from './season.js';
 import { changeLifeYear, createLife, lifeCommand, lifeDecision, lifeView, reachBasketballEvent, reachGameDay, recordLifeGame } from './life/index.js';
+import { firstRosters, nextRosters } from './universe-rosters.js';
+import { completeGrassroots, publicGrassroots } from './grassroots.js';
 import { completePractice } from './life/stories.js';
 import { dateLabel, epoch } from './life/calendar.js';
 import { improve, summerDecision, summerStages } from './summer.js';
@@ -25,18 +27,40 @@ const checkpointAt = new Map([[0, 0], [5, 2], [12, 4], [18, 'development'], ['se
 function startYear(career, year, schoolId) {
   const generated = career.expanded ?
     ecosystemTeams(career.profile.seed, year, career.programHistory) : programsForYear(career.profile.seed, year);
-  const schools = attachClass(generated, career.pool, year);
+  let schools = career.profile.worldPlay ? firstRosters(generated) : attachClass(generated, career.pool, year);
+  if (career.profile.worldPlay && year > 0) {
+    const rollover = nextRosters(career, generated, year);
+    schools = rollover.schools;
+    for (const alum of rollover.alumni) {
+      const program = career.programHistory[alum.schoolId];
+      if (program) (program.alumni ??= []).push(alum);
+    }
+    for (const move of rollover.moves) {
+      const prospect = career.poolIndex.get(move.id);
+      if (prospect) Object.assign(prospect, { schoolId: move.schoolId, school: move.to });
+      career.news.push({ title: `${move.player} transfers to ${move.to}`,
+        detail: `Fictional offseason move from ${move.from}. Enrollment, role and academic checks applied.` });
+      if (move.influenced) career.history.push({ title: 'A familiar face joins the program',
+        detail: `${move.player} independently chose ${move.to} after your discussion.`, changes: [] });
+    }
+    if (career.playerLead?.year === year - 1 && !rollover.moves.some(({ id }) => id === career.playerLead.id)) {
+      career.history.push({ title: 'The school decision is in',
+        detail: `${career.playerLead.name} did not enroll at your school. Fit, travel, eligibility and roster space remain part of their decision.`, changes: [] });
+    }
+  }
   Object.assign(career, {
     year, schools, school: schools.find(({ id }) => id === schoolId),
     rounds: career.expanded ? ecosystemSchedule(schools, year) : buildSchedule(schools, year), week: 0, phase: 'regular', games: [], seasonStats: emptyStats(),
     resolvedWeeks: new Set(), standings: schools.map(({ id, name, state, group, prestige }) =>
       ({ id, name, state, group, prestige, wins: 0, losses: 0, differential: 0, winsAgainst: [] })),
     nextFinal: null, summerIndex: 0, yearChampions: [], seasonScoring: new Map(),
-    offscreenNamespace: career.expanded ? `${career.profile.seed}:${year}:${schools.map(({ prestige }) => prestige).join('')}` : null,
+    offscreenNamespace: career.expanded ? `${career.profile.seed}:${year}:${schools.map(({ prestige, roster }) => prestige + (career.profile.worldPlay ? ':' +
+      roster.reduce((sum, player) => (sum * 31 + hashId(player.id) + player.overall) >>> 0, 1).toString(36) : '')).join('')}` : null,
   });
   career.player.age = 15 + year;
   career.player.teamId = schoolId;
   if (career.life) changeLifeYear(career, year);
+  if (career.profile.worldPlay) career.grassroots = null;
 }
 
 function newCareer(profile) {
@@ -52,7 +76,7 @@ function newCareer(profile) {
   };
   startYear(career, 0, profile.schoolId);
   if (profile.life) career.life = createLife(profile, career.player, career.school);
-  career.pool = prospectPool(career.schools, profile.seed);
+  career.pool = prospectPool(career.schools, profile.seed, Boolean(profile.worldPlay));
   if (career.expanded) {
     const { build } = profile;
     const school = career.school;
@@ -117,7 +141,7 @@ function ownFixture(career) {
   const includes = ({ home, away }) => home.id === career.school.id || away.id === career.school.id;
   if (career.phase === 'regular') return career.rounds[career.week].find(includes);
   if (career.phase === 'semifinal') return semiFixtures(career).find(includes);
-  return ['final', 'sectional'].includes(career.phase) ? career.nextFinal : null;
+  return ['final', 'sectional', 'group-final'].includes(career.phase) ? career.nextFinal : null;
 }
 
 function getSeed(career, offset) {
@@ -171,7 +195,21 @@ function seasonEnd(career, finish) {
       const prospectMax = Math.max(0, ...career.pool.filter(({ schoolId }) => schoolId === standing.id)
         .map(({ id }) => career.seasonScoring.get(id) ?? 0));
       const userPoints = standing.id === school.id ? career.seasonStats.points : 0;
-      program.schoolScoring = Math.max(program.schoolScoring, userPoints, prospectMax);
+      if (career.profile.worldPlay) {
+        const candidates = career.schools.find(({ id }) => id === standing.id).roster
+          .map(({ id, name }) => ({ name, points: career.seasonScoring.get(id) ?? 0 }));
+        if (userPoints) candidates.push({ name: career.player.name, points: userPoints });
+        const best = candidates.sort((a, b) => b.points - a.points)[0];
+        if (best.points > program.schoolScoring) {
+          program.recordHolder = best.name;
+          if (best.name === career.player.name) career.history.push({ title: 'A simulated school scoring record',
+            detail: `${best.name} scored ${best.points} points for ${school.name} this season.`, changes: [] });
+        }
+        program.schoolScoring = Math.max(program.schoolScoring, best.points);
+        const loyalSuccess = standing.id === school.id && userPoints >= 220 && standing.wins >= 12;
+        program.community = clamp((program.community ?? 40) + (champion ? 6 : 0) + (loyalSuccess ? 4 : 0), 20, 95);
+        if (loyalSuccess) program.growth = Math.min(11, program.growth + 1);
+      } else program.schoolScoring = Math.max(program.schoolScoring, userPoints, prospectMax);
       program.records.push({ year: years[year], wins: standing.wins, losses: standing.losses, champion });
       if (champion) program.championships++;
       program.growth = clamp(program.growth + (champion ? 3 : standing.wins >= 15 ? 1 : standing.wins < 8 ? -1 : 0), -9, 12);
@@ -187,6 +225,10 @@ function seasonEnd(career, finish) {
         `Grew ${career.player.height - before} inches since last season.`,
         changes: [`${career.player.weight} lb · ${career.player.wingspan} in wingspan`] });
     }
+  }
+  if (career.profile.worldPlay && year < 3) {
+    const prospect = career.life?.basketballContact;
+    career.grassroots = { stage: 'invite', prospect, rank: recruiting(career).rank.rank };
   }
   status.fatigue = Math.max(0, status.fatigue - 19);
   career.phase = year === 3 ? 'signing' : 'summer';
@@ -216,9 +258,12 @@ function evaluateGame(career, fixture, result) {
   for (const [team, opposition] of [[result.home, fixture.away], [result.away, fixture.home]]) {
     for (const line of team.players) {
       const prospect = career.poolIndex.get(line.id);
+      if (career.profile.worldPlay && line.id !== playerId) {
+        career.seasonScoring.set(line.id, (career.seasonScoring.get(line.id) ?? 0) + line.points);
+      }
       if (!prospect) continue;
       observe(prospect.evidence, line, opposition.prestige, showcase);
-      career.seasonScoring.set(prospect.id, (career.seasonScoring.get(prospect.id) ?? 0) + line.points);
+      if (!career.profile.worldPlay) career.seasonScoring.set(prospect.id, (career.seasonScoring.get(prospect.id) ?? 0) + line.points);
       if (line.points >= 18 && line.fieldGoalsAttempted >= 5) prospect.exposure = clamp(prospect.exposure + (showcase ? 4 : 1), 0, 100);
     }
   }
@@ -275,19 +320,46 @@ function advanceBracket(career, fixture, result, won) {
   } else {
     reportNews(career, result, fixture.kind);
     if (career.phase === 'final') career.yearChampions.push(result.winnerId);
-    if (career.expanded && career.phase === 'final' && won && career.school.state === 'NJ') {
+    if (career.profile.worldPlay && won && ['sectional', 'group-final'].includes(career.phase)) {
+      const program = career.programHistory[career.school.id] ??= { growth: 0, records: [], championships: 0, schoolScoring: 0, ranked: 0, divisionOne: 0 };
+      const honors = program.postseason ??= [];
+      honors.push({ year: years[career.year], title: fixture.kind, opponent: result.away.id === career.school.id ? result.home.name : result.away.name });
+      career.history.push({ title: fixture.kind, detail: 'Won on the court and entered the simulated school record.', changes: [] });
+    }
+    if (career.expanded && career.phase === 'final' && won && career.school.state === 'NJ' &&
+        (!career.profile.worldPlay || (career.school.track === 'Traditional' && !career.school.classification.includes('not recorded')))) {
       const localPrivate = career.school.classification.startsWith('Non-Public');
       const challengers = standings(career).filter(({ id, state }) =>
         state === 'NJ' && id !== career.school.id).map(({ id }) => career.schools.find((team) => team.id === id));
-      const challenger = challengers.find((team) => career.yearChampions.includes(team.id) &&
-        team.classification.startsWith('Non-Public') === localPrivate) ?? challengers[0];
-      career.nextFinal = { home: career.school, away: challenger,
-        kind: localPrivate ? 'Simulated non-public championship' : 'Simulated sectional championship' };
-      career.phase = 'sectional';
-      career.week++;
-      return;
+      const classOf = (team) => localPrivate ? team.classification.slice(-1) : team.classification.split(', ')[1];
+      const compatible = career.profile.worldPlay ? challengers.filter((team) => team.track === 'Traditional' &&
+        team.classification.startsWith('Non-Public') === localPrivate && classOf(team) === classOf(career.school) &&
+        (localPrivate ? team.classification === career.school.classification :
+          team.classification.split(', ')[0] === career.school.classification.split(', ')[0])) : challengers;
+      const challenger = compatible.find((team) => career.yearChampions.includes(team.id) &&
+        team.classification.startsWith('Non-Public') === localPrivate) ?? compatible[0];
+      if (challenger) {
+        career.nextFinal = { home: career.school, away: challenger,
+          kind: localPrivate ? 'Simulated non-public championship' : 'Simulated sectional championship' };
+        career.phase = 'sectional';
+        career.week++;
+        return;
+      }
     }
-    const title = career.phase === 'sectional' ?
+    if (career.profile.worldPlay && career.phase === 'sectional' && won && !career.school.classification.startsWith('Non-Public')) {
+      const eligible = standings(career).map(({ id }) => career.schools.find((team) => team.id === id))
+        .find((team) => team.state === 'NJ' && team.track === 'Traditional' &&
+          !team.classification.startsWith('Non-Public') && team.classification.split(', ')[1] === career.school.classification.split(', ')[1] &&
+          team.classification.split(', ')[0] !== career.school.classification.split(', ')[0]);
+      if (eligible) {
+        career.nextFinal = { home: career.school, away: eligible, kind: 'Simulated group championship' };
+        career.phase = 'group-final';
+        career.week++;
+        return;
+      }
+    }
+    const title = career.phase === 'group-final' ? (won ? 'Won the simulated group championship' : 'Sectional champion · group runner-up') :
+      career.phase === 'sectional' ?
       (won ? 'Won the simulated championship' : 'County champion · sectional runner-up') :
       won ? 'Tournament champion' : 'Tournament runner-up';
     seasonEnd(career, title);
@@ -339,6 +411,14 @@ function completeGame(career, result) {
     detail: `${won ? 'Won' : 'Lost'} ${own.points}–${other.points} vs. ${other.name}. ${played ? `${line.points} PTS in ${(line.seconds / 60).toFixed(1)} min. ` : 'DNP. '}${reason}.`,
     changes: [] });
   if (career.life) recordLifeGame(career, entry);
+  if (career.profile.worldPlay && !career.life.basketballContact && !career.life.prospectMeeting && career.games.length === 1) {
+    const opposingSchool = fixture.home.id === school.id ? fixture.away : fixture.home;
+    const grades = new Map(opposingSchool.roster.map(({ id, grade }) => [id, grade]));
+    const actualOpponent = other.players.filter(({ id, dnp }) => !dnp && (grades.get(id) ?? 3) <= 2)
+      .sort((a, b) => Number(b.position === career.player.primaryPosition) - Number(a.position === career.player.primaryPosition) || b.seconds - a.seconds)[0];
+    if (actualOpponent) career.life.prospectMeeting = { id: actualOpponent.id, name: actualOpponent.name,
+      school: opposingSchool.name, schoolId: opposingSchool.id, due: career.life.day + 1, bond: 50 };
+  }
   if (career.life?.story) {
     const { life } = career;
     const story = life.story;
@@ -365,12 +445,18 @@ function completeGame(career, result) {
   advanceBracket(career, fixture, result, won);
 }
 
-function startGame(career, interactive) {
+function startGame(career, interactive, watch = false) {
   if (career.life && !reachGameDay(career)) return;
   const fixture = ownFixture(career);
   const userTeam = matchTeam(career);
-  const home = fixture.home.id === userTeam.id ? userTeam : fixture.home;
-  const away = fixture.away.id === userTeam.id ? userTeam : fixture.away;
+  const identity = (team) => {
+    if (!career.profile.worldPlay) return team;
+    const record = career.standings.find(({ id }) => id === team.id);
+    return { ...team, tactical: true, scheme: { transition: 'press', inside: 'zone', perimeter: 'switch' }[team.style] ?? 'man',
+      wins: record?.wins ?? 0, losses: record?.losses ?? 0 };
+  };
+  const home = identity(fixture.home.id === userTeam.id ? userTeam : fixture.home);
+  const away = identity(fixture.away.id === userTeam.id ? userTeam : fixture.away);
   const seed = getSeed(career, 1);
   const trace = Boolean(career.life?.management) && (interactive || !career.life.collectAdvances);
   if (career.life?.management) {
@@ -382,7 +468,7 @@ function startGame(career, interactive) {
     completeGame(career, simulateGame(home, away, { level, seed, trace }));
     return;
   }
-  career.active = runGame(home, away, { level, seed, trace, moments: createMoments(playerId, userTeam.id) });
+  career.active = runGame(home, away, { level, seed, trace, moments: watch ? watchMoments(playerId, userTeam.id) : createMoments(playerId, userTeam.id, Boolean(career.profile.worldPlay)) });
   const result = career.active.next();
   if (result.done) completeGame(career, result.value);
   else career.moment = result.value;
@@ -474,11 +560,19 @@ const gpa = ({ academics }) => (academics / 25).toFixed(2);
 function advance(career, command) {
   if (career.phase === 'complete') throw new CareerError('This high-school career has ended.');
   if (career.active) {
+    const complete = career.activeKind?.startsWith('aau-') ? completeGrassroots :
+      career.activeKind === 'practice' ? completePractice : completeGame;
+    if (command.type === 'finish-live' && career.profile.worldPlay) {
+      let result = career.active.next();
+      while (!result.done) result = career.active.next();
+      complete(career, result.value);
+      return;
+    }
     if (command.type !== 'moment') throw new CareerError('Resolve the current possession before continuing.');
-    resolveCareerMoment(career, command.id, career.activeKind === 'practice' ? completePractice : completeGame);
+    resolveCareerMoment(career, command.id, complete);
     return;
   }
-  if (career.life && ['life-choice', 'story-choice', 'enable-story', 'activity', 'drill', 'routine', 'habit', 'message', 'relationship', 'finance', 'gear', 'post', 'advance-life', 'management', 'priority'].includes(command.type)) {
+  if (career.life && ['life-choice', 'story-choice', 'grassroots-choice', 'enable-story', 'activity', 'drill', 'routine', 'habit', 'message', 'relationship', 'finance', 'gear', 'post', 'advance-life', 'management', 'priority'].includes(command.type)) {
     lifeCommand(career, command, command.type === 'message' && command.id === 'recruiter' ? recruiting(career).colleges : null);
     return;
   }
@@ -536,7 +630,8 @@ function advance(career, command) {
     }
     do { startGame(career, false); } while (!pending(career) && career.phase !== 'complete' && !(life && lifeDecision(career)));
     if (life?.management) life.collectAdvances = false;
-  } else if (['full', 'interactive'].includes(command.type)) startGame(career, command.type === 'interactive');
+  } else if (command.type === 'watch' && career.profile.worldPlay) startGame(career, true, true);
+  else if (['full', 'interactive'].includes(command.type)) startGame(career, command.type === 'interactive');
   else throw new CareerError('Choose a simulation option for the upcoming game.');
 }
 
@@ -605,6 +700,7 @@ export function replayHighSchool(profile, commands, legacy) {
     scouting: appearances ? `${appearances} varsity appearances · ${player.archetype} · ${rank.overall} OVR` : 'Scouting report updates after your first varsity minutes.',
     year: years[year], phase, games, roster, archives: career.archives, standings: ordered, seasonStats, careerStats,
     ...(career.activeKind && { activeKind: career.activeKind }),
+    ...(career.profile.worldPlay && { worldPlay: true, grassroots: publicGrassroots(career.grassroots) }),
     upcoming, calendar, lastGame: career.lastGame ?? null, moment: career.moment ?? null,
     lastMoment: career.lastMoment ?? null, decision: publicDecision(pending(career)), history,
     finish: phase === 'complete' ? (career.life?.graduationPending ? 'Career complete · graduation pending' : 'High school career complete') : null, news: career.news,

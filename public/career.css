@@ -130,3 +130,19 @@
 #career-interruption { display: flex; justify-content: space-between; align-items: center; gap: .65rem; border-left: 3px solid var(--gold); background: #2d2519; padding: .55rem .7rem; }
 #career-interruption[hidden] { display: none; }
 .manual-activities > summary { cursor: pointer; }
+
+.situation-aau { --situation-accent: #e9b58e; --situation-glow: #5e3926; }
+.live-game { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: .8rem; margin-block: 1rem; }
+.live-court { position: relative; min-height: 14rem; border: 2px solid #bd9863; overflow: hidden; background:
+  linear-gradient(0deg, #9c6b3e40, #654c37a0), repeating-linear-gradient(90deg, #987248 0 16px, #906741 17px 18px); border-radius: .3rem; }
+.live-court::before, .live-court::after { content: ''; position: absolute; pointer-events: none; border: 2px solid #e6c494; }
+.live-court::before { width: 72%; height: 68%; left: 14%; bottom: -2px; border-radius: 52% 52% 0 0; }
+.live-court::after { width: 30%; height: 45%; left: 35%; bottom: -2px; border-radius: 26% 26% 0 0; background: #54341435; }
+.court-player, .court-shot { position: absolute; top: var(--y); left: var(--x); z-index: 1; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 50%; font-size: .63rem; font-weight: 800; }
+.court-player.defending { background: #26252d; color: #fff; border: 1px solid #afb6d8; }
+.court-player.on-ball { background: var(--gold); color: #272017; }
+.court-shot { z-index: 3; background: #fff5df; color: #1d1910; box-shadow: 0 0 0 2px #422e19; animation: shot-appear .28s ease-out both; }
+@keyframes shot-appear { from { opacity: 0; scale: .5; } to { opacity: 1; scale: 1; } }
+@media (max-width: 42rem) { .live-game { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .court-shot { animation: none; } }

@@ -1,9 +1,9 @@
 import { overallRating } from '../simulation/player.js';
 import { clamp, integer, seededRandom } from '../simulation/random.js';
 
-export function prospectPool(schools, seed) {
+export function prospectPool(schools, seed, sameClass = false) {
   const random = seededRandom(seed ^ 0xa1a300);
-  return schools.flatMap((school) => school.roster.slice(0, 5).map((player) => ({
+  return schools.flatMap((school) => (sameClass ? school.roster.filter(({ grade }) => grade === 0) : school.roster.slice(0, 5)).map((player) => ({
     id: player.id, name: player.name, schoolId: school.id, school: school.name, state: school.state,
     position: player.primaryPosition, archetype: player.archetype, overall: player.overall - integer(random, 3, 12),
     template: player, ceiling: Math.max(player.overall, player.potential), exposure: integer(random, 15, 60),

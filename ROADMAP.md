@@ -8,3 +8,7 @@
 6. **Gameplay balancing.** Run many seeded seasons and compare results against plausible distributions. Tune the consequences of user choices.
 7. **Connected basketball universe.** Move players across levels and modes while preserving identities, career records and historical results.
 8. **Final testing and documentation.** Verify core game loops, save compatibility, accessibility, mobile layouts and the public deployment before December 21, 2026.
+
+### High-school universe rebuild
+
+The first integrated milestone connects Home, varsity practice and games, opponent relationships, a playable grassroots tryout and tournament, and sophomore roster rollover. Continue with richer tactical possessions and live presentation, persistent multi-season club rosters and circuit qualification, deeper interpersonal stories, and holiday and postseason formats with sourced school eligibility. Validate dynamics across more builds and seeds before expanding to college gameplay.

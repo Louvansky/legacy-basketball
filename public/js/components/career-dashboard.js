@@ -156,6 +156,11 @@ function dashboard(career, tab = current) {
     ];
     case 'summer': return [...dashboard(career, 'aau'), ...dashboard(career, 'camps')];
     case 'aau': return [
+      ...(career.grassroots?.standings?.length ? [
+        tablePanel('Club tournament standings', ['Club', 'W', 'L', 'Margin'], career.grassroots.standings
+          .map(({ name, wins, losses, margin }) => [name, wins, losses, margin])),
+        panel('Club performance', `${career.grassroots.club} · ${career.grassroots.role} · ${career.grassroots.stats?.points ?? 0} PTS · ${career.grassroots.stats?.assists ?? 0} AST${career.grassroots.finalMvp ? ' · Final MVP: ' + career.grassroots.finalMvp : ''}`),
+      ] : []),
       panel('Summer circuits', 'Club rosters, outcomes and schedules are fictional, including those modeled on recognizable circuits.'),
       feed('AAU history', career.aau.map((entry) => ({
         title: `${entry.circuit} · Year ${entry.year + 1}`,

@@ -20,3 +20,10 @@
 - Keep browser storage access in the save module. Version persisted data and preserve existing saves when changing the format. Keep frontend rendering reusable and use textContent for save names and other untrusted text.
 - Make decisions affect outcomes through basketball rules. Track consequences, progression and history so users can understand results and replay with different strategies.
 - Follow ROADMAP.md and implement only the scope of the active milestone.
+
+## MyCareer gameplay
+
+- Create a Git recovery checkpoint before substantial career refactors.
+- Surface required scenes through Home and preserve the active decision or possession during save replay.
+- Resolve school games, practice scrimmages and grassroots games through the shared possession engine. Keep varsity and club statistics separate while feeding both into scouting.
+- Identify fictional school ratings, rosters, club memberships, tournament formats and eligibility approximations in the interface or documentation.

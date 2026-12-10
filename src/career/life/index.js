@@ -1,6 +1,7 @@
 import { ACTIVITIES, ENVIRONMENTS, EQUIPMENT, FILM_QUESTIONS, HABITS } from '../../../public/js/life-options.js';
 import { ARCHETYPES } from '../../../public/js/player-build.js';
 import { clamp, seededRandom } from '../../simulation/random.js';
+import { grassrootsEvent, respondGrassroots } from '../grassroots.js';
 import { beginStories, resolveStory, storyEvent } from './stories.js';
 import { CareerError } from '../season.js';
 import { basketballDate, checkInjury, dailyPlan, dateLabel, dayGate, epoch, finishDay, fixtureDay, nextPreseason, preseasonSession, risk, schoolYear, weekday } from './calendar.js';
@@ -207,8 +208,8 @@ function executeActivity(career, id, venue = 'school', score = 50) {
 
 export function lifeDecision(career) {
   const { life } = career;
-  const situation = storyEvent(career);
-  if (situation) return { ...situation, command: 'story-choice' };
+  const situation = grassrootsEvent(career) ?? storyEvent(career);
+  if (situation) return { ...situation, command: situation.command ?? 'story-choice' };
   const gate = dayGate(life);
   if (gate === 'rotation') return {
     title: 'Varsity rotation evaluation',
@@ -297,7 +298,7 @@ function advanceDays(career, target) {
   const stop = Math.min(target, epoch(life.year + 1) - 1, event ?? Infinity);
   const before = life.day;
   const summary = { days: 0, workouts: 0, academics: 0, recovery: 0, organized: [], skipped: 0 };
-  while (life.day < stop && !dayGate(life) && !storyEvent(career) && !dailyPlan(career).game) {
+  while (life.day < stop && !dayGate(life) && !storyEvent(career) && !grassrootsEvent(career) && !dailyPlan(career).game) {
     const planned = life.routine[weekday(life.day)];
     const session = preseasonSession(life);
     const jobs = [];
@@ -336,7 +337,7 @@ function advanceDays(career, target) {
     }
     life.advancement = summary;
   }
-  return !dayGate(life) && !storyEvent(career);
+  return !dayGate(life) && !storyEvent(career) && !grassrootsEvent(career);
 }
 
 export function reachGameDay(career) {
@@ -459,6 +460,7 @@ export function lifeCommand(career, command, recruiting) {
     life.priority ??= 'none';
     return;
   }
+  if (type === 'grassroots-choice') return respondGrassroots(career, id, memory);
   if (type === 'story-choice') {
     return resolveStory(career, id, {
       memory,
@@ -468,7 +470,7 @@ export function lifeCommand(career, command, recruiting) {
       },
     });
   }
-  if (storyEvent(career) && ['life-choice', 'advance-life', 'activity', 'drill'].includes(type)) {
+  if ((storyEvent(career) || grassrootsEvent(career)) && ['life-choice', 'advance-life', 'activity', 'drill'].includes(type)) {
     throw new CareerError('Respond to the current situation on Home before continuing.');
   }
   if (type === 'management') {

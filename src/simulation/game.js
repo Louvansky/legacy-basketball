@@ -1,3 +1,4 @@
+import { courtState } from './tactics.js';
 import { clamp, integer, seededRandom } from './random.js';
 import { makeSide, tick, updateLineup } from './rotation.js';
 import { RULES } from './rules.js';
@@ -54,9 +55,14 @@ export function* runGame(home, away, { level, seed, rules = RULES[level], moment
       const attack = sides[possessionIndex % 2];
       const defense = sides[(possessionIndex + 1) % 2];
       const periodLabel = overtime ? `OT${number - rules.periods}` : `${rules.periods === 2 ? 'H' : 'Q'}${number}`;
+      const tactical = home.tactical || away.tactical;
+      const events = tactical && trace ? [] : null;
+      const floor = tactical && trace ? courtState(attack, defense) : null;
       const snapshot = () => ({
         period: number, label: periodLabel,
-        ...(trace && { plays: plays.slice(-6) }), remaining, elapsed, home: { id: home.id, name: home.name, points: sides[0].points },
+        ...(trace && { plays: plays.slice(-6) }),
+        ...(tactical && { onCourt: floor ?? courtState(attack, defense), possession: attack.team.name,
+          records: { home: [home.wins, home.losses], away: [away.wins, away.losses] } }), remaining, elapsed, home: { id: home.id, name: home.name, points: sides[0].points },
         away: { id: away.id, name: away.name, points: sides[1].points }, periods: [...periods],
       });
       const moment = moments?.({ attack, defense, clock: elapsed, regulation, period: number, foulLimit: rules.foulLimit });
@@ -72,7 +78,7 @@ export function* runGame(home, away, { level, seed, rules = RULES[level], moment
           updateLineup(defense, elapsed, regulation, defense.points - attack.points, rules.foulLimit, true);
           tick(defense, 0);
         }
-      }, choice ? { playerId: moment.playerId, action: choice } : undefined);
+      }, choice && choice !== 'watch' ? { playerId: moment.playerId, action: choice } : undefined, events);
       if (trace) {
         const details = attack.players.flatMap(({ player, stats }, index) => {
           const [points, turnovers, attempts] = prior[index];
@@ -81,6 +87,7 @@ export function* runGame(home, away, { level, seed, rules = RULES[level], moment
           return stats.fieldGoalsAttempted > attempts ? [`${player.name} misses`] : [];
         });
         plays.push({ period: periodLabel, remaining, home: sides[0].points, away: sides[1].points,
+          ...(events && { actions: events, onCourt: floor }),
           text: details.join(' · ') || `${attack.team.name} comes away empty` });
       }
       if (moment) {

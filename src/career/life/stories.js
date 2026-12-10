@@ -142,6 +142,15 @@ export function storyEvent(career) {
         choice('first-start-focus', 'Keep the normal routine', 'Stay with your current plan. The start still counts in your career.'),
       ], null);
   }
+  if (open && life.prospectMeeting && unseen('prospect-contact') && life.day >= life.prospectMeeting.due) {
+    const player = life.prospectMeeting;
+    return event('prospect-contact', 'Personal life', 'An opponent wants to stay in touch',
+      `${player.name} from ${player.school} remembers the varsity matchup and asks if you would be up for an open run after the season.`,
+      [player.name], [
+        choice('prospect-connect', 'Exchange contact information', 'Keep a real basketball connection for spring and summer opportunities.'),
+        choice('prospect-pass', 'Keep it on the court', 'Leave the relationship as a competitive matchup for now.'),
+      ]);
+  }
   if (open && story.gameNews && unseen(story.gameNews.kind) && life.day >= story.gameNews.due) {
     const { kind, opponent, detail } = story.gameNews;
     return event(kind, 'Basketball', kind === 'rival-review' ? 'A close matchup is turning into a rivalry' : 'A film session after a tough night',
@@ -328,6 +337,18 @@ export function resolveStory(career, id, tools) {
       break;
     case 'camp-local':
       result = 'You protected your time and left room for a local development option.';
+      break;
+    case 'prospect-connect': {
+      const peer = life.prospectMeeting;
+      life.basketballContact = { ...peer };
+      life.contacts['club-friend'] = { name: peer.name, role: 'Basketball connection', priority: 'Competition and a path to minutes',
+        bond: peer.bond, trust: peer.bond, memory: [], last: life.day };
+      tools.memory(career, 'club-friend', 'I’ll send you the spring workout details when the clubs set their dates.', 4);
+      result = `${peer.name} is in your phone and can introduce you to the spring workout.`;
+      break;
+    }
+    case 'prospect-pass':
+      result = 'You left the relationship on the court. Public tryouts will still be available.';
       break;
     case 'first-start-talk':
       tools.activity(career, 'family');

@@ -218,7 +218,7 @@ export function phone(career, submit, category) {
     const row = element('details');
     row.append(element('summary', `${contact.name} · ${contact.role} · Bond ${contact.bond}`),
       element('p', contact.priority, 'game-meta'),
-      buttons(contactChoices[id].map(([value, label]) => [label, { type: 'message', id, value }]), submit));
+      buttons((contactChoices[id] ?? []).map(([value, label]) => [label, { type: 'message', id, value }]), submit));
     for (const event of contact.memory.slice(-2)) row.append(element('p', event.text));
     list.append(row);
   }

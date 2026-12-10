@@ -11,6 +11,7 @@ export function fixtureDay(career) {
   if (career.phase === 'semifinal') return epoch(career.year) + 181;
   if (career.phase === 'final') return epoch(career.year) + 185;
   if (career.phase === 'sectional') return epoch(career.year) + 189;
+  if (career.phase === 'group-final') return epoch(career.year) + 193;
   return null;
 }
 

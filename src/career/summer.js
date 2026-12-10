@@ -104,6 +104,10 @@ export function summerDecision(career, rank, recruiting) {
       ],
     };
   }
+  if (stage === 'aau' && career.profile.worldPlay && career.grassroots?.stage === 'done') {
+    return { title: 'Close the club season', situation: career.aau.at(-1)?.result ?? 'Your spring and summer club window has ended.',
+      options: [option('aau-review', 'Continue to camps', 'Keep the club record separate and look ahead to camp.', () => 'The club record has been saved.')] };
+  }
   if (stage === 'aau') {
     const paths = [
       ...(career.expanded ? [['local-aau', 'Newark Metro independent', 54]] : []),
