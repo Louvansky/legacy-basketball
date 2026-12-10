@@ -43,3 +43,13 @@
 #career-action label { display: grid; gap: .35rem; max-width: 26rem; margin-block: .75rem; }
 #career-action select { min-height: 2.5rem; font: inherit; }
 .builder-link { margin-top: 1rem; }
+
+.life-buttons { display: flex; flex-wrap: wrap; gap: .45rem; margin-block: .75rem; }
+.life-buttons .button, .life-drill .button { padding: .5rem .75rem; }
+.life-field { display: grid; gap: .3rem; color: var(--muted); margin-block: .65rem; max-width: 30rem; }
+.life-field select { width: 100%; margin: 0 !important; }
+#career-report > .lab-panel > .button { margin: .75rem .45rem 0 0; }
+.life-drill { margin-block: 1rem; }
+.timing-track { position: relative; height: 1.3rem; margin-block: 1rem; background: #302b24; border: 1px solid #796247; border-radius: .2rem; }
+.timing-track i { position: absolute; height: 100%; left: 60%; transform: translateX(-50%); background: var(--gold); opacity: .78; }
+.timing-track b { position: absolute; width: 3px; background: white; height: 100%; left: 0; }

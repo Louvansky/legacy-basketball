@@ -50,7 +50,7 @@ function fixtureAt(career, week) {
 
 export function matchTeam(career) {
   const { school, player, status } = career;
-  if (status.academics < (career.academicMin ?? ACADEMIC_MIN)) return school;
+  if (status.academics < (career.academicMin ?? ACADEMIC_MIN) || career.life?.injury) return school;
   const starterId = school.startingLineup.find((id) =>
     school.roster.find((entry) => entry.id === id).primaryPosition === player.primaryPosition);
   const backup = school.roster.find((entry) => entry.primaryPosition === player.primaryPosition && entry.id !== starterId);
@@ -61,13 +61,19 @@ export function matchTeam(career) {
   const replaced = start ? starterId : backup.id;
   const athletes = school.roster.map((entry) => entry.id === replaced ? {
     ...player, overall: overallRating(player.primaryPosition, player.attributes),
-    fatigue: status.fatigue, confidence: clamp(53 + status.morale * 0.28, 40, 85),
+    fatigue: clamp(status.fatigue + (career.life ?
+      Math.max(0, 75 - career.life.energy) * .4 + career.life.soreness * .14 : 0), 0, 100),
+    confidence: clamp(53 + status.morale * 0.28 + (career.life ?
+      (career.life.traits.confidence - 55) * .10 - career.life.stress * .06 : 0), 40, 85),
+    ...(career.life && { signatures: career.life.signatures.map(({ id }) => id) }),
     chemistry: status.chemistry, roleLabel: career.year === undefined ? (start ? 'Freshman starter' : 'Freshman reserve') : (start ? 'Varsity starter' : 'Varsity reserve'),
     responsibilities: player.build ? {
       usage: clamp(1 + (player.attributes.finishing + player.attributes.midrange + player.attributes.threePoint - 183) * .009 -
         (player.attributes.passing - 63) * .007, .65, 1.65),
-      creation: clamp(1 + (player.attributes.passing - 57) * .041, .65, 2.1),
-      spacing: clamp(1 + (player.attributes.threePoint - 57) * .045, .55, 1.9),
+      creation: clamp(1 + (player.attributes.passing - 57) * .041 +
+        (career.life?.signatures.some(({ id }) => id === 'floor-reader') ? .08 : 0), .65, 2.1),
+      spacing: clamp(1 + (player.attributes.threePoint - 57) * .045 +
+        (career.life?.signatures.some(({ id }) => id === 'deep-threat') ? .08 : 0), .55, 1.9),
       helpDefense: clamp(1 + (player.attributes.interiorDefense - 57) * .033, .65, 1.75),
     } : {
       usage: start ? 1.03 : 0.88, creation: player.archetype === 'Floor general' ? 1.8 : 1,

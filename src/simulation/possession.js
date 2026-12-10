@@ -10,7 +10,8 @@ function creditPoints(attack, defense, shooter, points) {
 }
 
 function freeThrows(attack, defense, shooter, count, random, oneAndOne = false) {
-  const accuracy = clamp(0.39 + shooter.player.attributes.freeThrow * 0.005, 0.45, 0.91);
+  const learned = shooter.player.signatures?.includes('clutch-line') ? .012 : 0;
+  const accuracy = clamp(0.39 + shooter.player.attributes.freeThrow * 0.005 + learned, 0.45, 0.91);
   let lastMade;
   for (let attempt = 0; attempt < count; attempt++) {
     shooter.stats.freeThrowsAttempted++;

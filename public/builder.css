@@ -60,3 +60,6 @@
   .builder-fields { grid-template-columns: 1fr; }
   .rating-row { grid-template-columns: minmax(6.6rem, 1fr) minmax(1rem, .8fr) 4.5rem; }
 }
+
+.builder .builder-check { display: flex; align-items: center; }
+.builder .builder-check input { width: 1rem; min-height: 1rem; accent-color: var(--gold); }

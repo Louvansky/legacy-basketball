@@ -12,6 +12,8 @@ import { createMoments } from './moments.js';
 import { attachClass, developProspects, prospectPool, rankProspects, recruitingInterest } from './recruiting.js';
 import { buildSchedule, programsForYear } from './schools.js';
 import { CareerError, matchTeam, playerId, replayCareer, resolveCareerMoment } from './season.js';
+import { changeLifeYear, createLife, lifeCommand, lifeDecision, lifeView, reachBasketballEvent, reachGameDay, recordLifeGame } from './life/index.js';
+import { dateLabel, epoch } from './life/calendar.js';
 import { improve, summerDecision, summerStages } from './summer.js';
 
 const level = 'highSchool';
@@ -33,6 +35,7 @@ function startYear(career, year, schoolId) {
   });
   career.player.age = 15 + year;
   career.player.teamId = schoolId;
+  if (career.life) changeLifeYear(career, year);
 }
 
 function newCareer(profile) {
@@ -47,6 +50,7 @@ function newCareer(profile) {
     relationships: {}, visits: [], commitment: null, aau: [], camps: [],
   };
   startYear(career, 0, profile.schoolId);
+  if (profile.life) career.life = createLife(profile, career.player, career.school);
   career.pool = prospectPool(career.schools, profile.seed);
   if (career.expanded) {
     const { build } = profile;
@@ -139,9 +143,11 @@ function reportNews(career, result, event) {
 
 function seasonEnd(career, finish) {
   const { status, games, year, school, seasonStats } = career;
+  if (career.life) career.life.academicCredits += status.academics >= academicMin ? 6 : 4;
   career.archives.push({ year: years[year], school: school.name, games: games.length,
     wins: games.filter(({ won }) => won).length, appearances: games.filter(({ line }) => line).length,
-    stats: { ...seasonStats }, result: finish });
+    stats: { ...seasonStats }, result: finish,
+    ...(career.life && games.some(({ line }) => line?.starter) && { lifeGoal: 'Varsity starter' }) });
   career.history.push({ title: `${years[year]} season complete`, detail: finish, changes: [] });
   developProspects(career.pool, career.profile.seed, year, career.standings);
   if (career.expanded) {
@@ -298,6 +304,7 @@ function completeGame(career, result) {
   const plan = matchTeam(career);
   const expected = plan.rotation.find(({ playerId: id }) => id === playerId)?.minutes ?? 0;
   const reason = status.academics < academicMin ? 'Academic sit-out · GPA below 2.00' :
+    career.life?.injury ? `Medical sit-out · ${career.life.injury.name}` :
     !played ? 'Coach used other options in the varsity rotation' :
       line.fouls >= result.rules.foulLimit ? 'Fouled out' :
         line.fouls === result.rules.foulLimit - 1 ? 'Finished one foul short of disqualification' :
@@ -305,7 +312,7 @@ function completeGame(career, result) {
           line.starter ? 'Varsity starter' : 'Varsity reserve';
   const entry = {
     label: fixture.kind, opponent: other.name, score: own.points, allowed: other.points, won, reason,
-    expectedMinutes: Math.round(expected), ...(played ? { line } : {}),
+    ...(career.life && { date: dateLabel(career.life.day) }), expectedMinutes: Math.round(expected), ...(played ? { line } : {}),
   };
   career.games.push(entry);
   career.lastGame = result;
@@ -330,16 +337,18 @@ function completeGame(career, result) {
   career.history.push({ title: fixture.kind,
     detail: `${won ? 'Won' : 'Lost'} ${own.points}–${other.points} vs. ${other.name}. ${played ? `${line.points} PTS in ${(line.seconds / 60).toFixed(1)} min. ` : 'DNP. '}${reason}.`,
     changes: [] });
+  if (career.life) recordLifeGame(career, entry);
   advanceBracket(career, fixture, result, won);
 }
 
 function startGame(career, interactive) {
+  if (career.life && !reachGameDay(career)) return;
   const fixture = ownFixture(career);
   const userTeam = matchTeam(career);
   const home = fixture.home.id === userTeam.id ? userTeam : fixture.home;
   const away = fixture.away.id === userTeam.id ? userTeam : fixture.away;
   const seed = getSeed(career, 1);
-  if (!interactive || career.status.academics < academicMin) {
+  if (!interactive || career.status.academics < academicMin || career.life?.injury) {
     completeGame(career, simulateGame(home, away, { level, seed }));
     return;
   }
@@ -382,6 +391,20 @@ function pending(career) {
   if (career.phase === 'summer' || career.phase === 'signing') {
     const { rank, colleges } = recruiting(career);
     if (career.phase === 'summer') return summerDecision(career, rank, colleges);
+    if (career.life && (career.life.academicCredits < 24 || career.status.academics < 50)) return {
+      title: 'Resolve graduation requirements',
+      situation: `You have ${career.life.academicCredits} of 24 modeled credits and a ${gpa(career.status)} GPA.`,
+      options: [
+        { id: 'finish-schoolwork', label: 'Complete a catch-up block', preview: 'Earn two modeled credits and improve academic standing before revisiting signing.',
+          effect: () => {
+            career.life.academicCredits = Math.min(24, career.life.academicCredits + 2);
+            career.status.academics = clamp(career.status.academics + 6, 0, 100);
+            return 'Completed a schoolwork block and improved graduation standing.';
+          } },
+        { id: 'leave-school', label: 'Close the career with graduation pending', preview: 'Finish the simulation with the remaining coursework noted.',
+          effect: () => { career.life.graduationPending = true; return 'Closed the high school career without completing the modeled graduation requirements.'; } },
+      ],
+    };
     return {
       title: 'Senior signing window', situation: 'Consider available scholarship, roster and prep opportunities, or graduate without committing.',
       options: [
@@ -425,10 +448,16 @@ function advance(career, command) {
     resolveCareerMoment(career, command.id, completeGame);
     return;
   }
+  if (career.life && ['life-choice', 'activity', 'drill', 'routine', 'habit', 'message', 'relationship', 'finance', 'gear', 'post', 'advance-life'].includes(command.type)) {
+    lifeCommand(career, command, command.type === 'message' && command.id === 'recruiter' ? recruiting(career).colleges : null);
+    return;
+  }
+  if (career.life && lifeDecision(career)) throw new CareerError('Resolve today’s personal event before continuing.');
   const decision = pending(career);
   if (decision) {
     const choice = command.type === 'decision' && decision.options.find(({ id }) => id === command.id);
     if (!choice) throw new CareerError('Choose an option for the current career decision.');
+    if (career.life && ['summer', 'signing', 'senior-showcase'].includes(career.phase) && !reachBasketballEvent(career)) return;
     const changes = choice.effect ? [choice.effect()] : applyChoice(career, choice);
     boundStatus(career.status);
     if (career.expanded) {
@@ -445,7 +474,9 @@ function advance(career, command) {
       applyBuildCeilings(career.player);
     }
     career.history.push({ title: decision.title, detail: choice.label, changes });
-    if (career.phase === 'signing') career.phase = 'complete';
+    if (career.phase === 'signing') {
+      if (choice.id !== 'finish-schoolwork') career.phase = 'complete';
+    }
     else if (career.phase === 'senior-showcase') career.phase = 'signing';
     else if (career.phase === 'summer') {
       career.summerIndex++;
@@ -455,7 +486,7 @@ function advance(career, command) {
   }
   career.lastMoment = null;
   if (command.type === 'bulk') {
-    do { startGame(career, false); } while (!pending(career) && career.phase !== 'complete');
+    do { startGame(career, false); } while (!pending(career) && career.phase !== 'complete' && !(career.life && lifeDecision(career)));
   } else if (['full', 'interactive'].includes(command.type)) startGame(career, command.type === 'interactive');
   else throw new CareerError('Choose a simulation option for the upcoming game.');
 }
@@ -496,7 +527,7 @@ export function replayHighSchool(profile, commands, legacy) {
   const appearances = legacy && year === 0 ? career.archives[0].appearances : games.filter(({ line }) => line).length;
   const calendar = career.rounds.map((round, index) => {
     const { home, away, kind } = round.find(({ home, away }) => home.id === school.id || away.id === school.id);
-    return { label: `Week ${index + 1}`, detail: `${kind} · ${away.name} at ${home.name}`, played: index < games.length,
+    return { label: career.life ? dateLabel(epoch(year) + 87 + index * 4) : `Week ${index + 1}`, detail: `${kind} · ${away.name} at ${home.name}`, played: index < games.length,
       checkpoint: checkpointAt.has(index) };
   });
   calendar.push({ label: 'Postseason', detail: 'Regional tournament or prep invitational', played: ['summer', 'senior-showcase', 'signing', 'complete'].includes(phase) },
@@ -504,6 +535,7 @@ export function replayHighSchool(profile, commands, legacy) {
   if (legacy && year === 0) calendar.splice(0, calendar.length - 1);
   const own = roster.find(({ id }) => id === playerId);
   return {
+    ...(career.life && { life: lifeView(career, colleges) }),
     school: school.name, schoolInfo: { state: school.state, city: school.city, track: school.track, prestige: school.prestige, coaching: school.coaching, exposure: school.exposure },
     player: { name: player.name, age: player.age, position: player.primaryPosition, archetype: player.archetype,
       overall: rank.overall, attributes: player.attributes, ...(career.expanded && {
@@ -519,7 +551,7 @@ export function replayHighSchool(profile, commands, legacy) {
     year: years[year], phase, games, roster, archives: career.archives, standings: ordered, seasonStats, careerStats,
     upcoming, calendar, lastGame: career.lastGame ?? null, moment: career.moment ?? null,
     lastMoment: career.lastMoment ?? null, decision: publicDecision(pending(career)), history,
-    finish: phase === 'complete' ? 'High school career complete' : null, news: career.news,
+    finish: phase === 'complete' ? (career.life?.graduationPending ? 'Career complete · graduation pending' : 'High school career complete') : null, news: career.news,
     ...(career.expanded && { ecosystem: true, rankingHistory: career.rankingHistory, schoolHistory: career.programHistory[school.id],
       schoolRatings: { facilities: school.facilities, development: school.development, regionalExposure: school.regionalExposure,
         scheduleStrength: school.scheduleStrength, aauConnections: school.aauConnections, recruitingConnections: school.recruitingConnections },

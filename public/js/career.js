@@ -56,7 +56,13 @@ function clockText(seconds) {
 function renderAction(career) {
   action.replaceChildren();
   const panel = element('div', undefined, 'lab-panel');
-  const { moment, decision, lastMoment, finish, upcoming } = career;
+  const { moment, lastMoment, finish, upcoming } = career;
+  const personal = career.life?.decision;
+  const decision = personal ?? career.decision;
+  if (career.life) panel.append(element('p', `${career.life.date} · ${career.life.remaining} min available today`, 'status'));
+  if (career.life?.nextBasketballEvent && !personal && !moment) {
+    panel.append(element('p', `Next basketball event: ${career.life.nextBasketballEvent}`, 'game-meta'));
+  }
   if (career.phase === 'summer') panel.append(element('p', 'Offseason opportunity', 'status'));
   if (lastMoment) panel.append(element('p', `Last choice: ${lastMoment.title}. ${lastMoment.detail}`, 'game-meta'));
   if (moment) {
@@ -67,7 +73,7 @@ function renderAction(career) {
       element('p', `${moment.player.points} PTS · ${moment.player.fieldGoalsMade}/${moment.player.fieldGoalsAttempted} FG · ${moment.player.fouls} fouls · ${moment.player.fatigue} fatigue`),
       choices(moment.options, 'moment'));
   } else if (decision) {
-    panel.append(element('h2', decision.title), element('p', decision.situation), choices(decision.options, 'decision'));
+    panel.append(element('h2', decision.title), element('p', decision.situation), choices(decision.options, personal ? 'life-choice' : 'decision'));
   } else if (finish) {
     panel.append(element('h2', career.year ? 'High school career complete' : 'Freshman season complete'), element('p', finish));
     if (!career.year) {
@@ -99,9 +105,10 @@ function renderAction(career) {
     panel.append(element('h2', upcoming.label), element('p', `${upcoming.away} at ${upcoming.home}`));
     if (upcoming.opponentRank) panel.append(element('p', `Opponent: #${upcoming.opponentRank} ${upcoming.opponent} in the simulated team rankings.`, 'game-meta'));
     if (!career.eligible) panel.append(element('p', 'Academic ineligibility: your player will sit out under the simulated school rules.'));
+    if (career.life?.injury) panel.append(element('p', `Medical sit-out: ${career.life.injury.name} · ${career.life.injury.remaining} days until simulated clearance.`));
     panel.append(choices([
       { id: 'full', label: 'Simulate game', preview: 'Play the entire matchup using the team’s decisions.' },
-      { id: 'interactive', label: 'Play key moments', disabled: !career.eligible,
+      { id: 'interactive', label: 'Play key moments', disabled: !career.eligible || Boolean(career.life?.injury),
         preview: 'Take control when your player is on the floor for key possessions.' },
       { id: 'bulk', label: 'Bulk simulate', preview: 'Advance to the next career decision or the end of the season.' },
     ]));
@@ -158,7 +165,7 @@ function render(career) {
     panel.replaceChildren(identity, tiles);
     profile.replaceChildren(panel);
     renderAction(career);
-    showTabs(career, report, box);
+    showTabs(career, report, box, submit);
   } else {
     profile.replaceChildren(panel);
     renderAction(career);
@@ -191,8 +198,10 @@ async function submit(command) {
     await show({ ...save, updatedAt: new Date().toISOString(), state: {
       ...save.state, commands: [...save.state.commands, command],
     } });
-    action.querySelector('h2')?.setAttribute('tabindex', '-1');
-    action.querySelector('h2')?.focus();
+    const anchor = ['full', 'interactive', 'bulk', 'moment', 'decision', 'advance-life', 'life-choice'].includes(command.type) ?
+      action.querySelector('h2') : report.querySelector('h2');
+    anchor?.setAttribute('tabindex', '-1');
+    anchor?.focus();
   } catch (error) {
     status.textContent = error.message || 'Could not advance. Try again.';
   } finally {

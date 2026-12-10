@@ -86,3 +86,11 @@ The complete suite passed 19 tests on Node.js 22.22.0. Builder tests distinguish
 A separate seeded version 3 run started a 5′6″ guard at Marion P. Thomas Charter. The player transferred, changed to shooting guard, reached 5′8″, played six AAU games and graduated unranked after four 22-game regular seasons. The run generated 128 news results, recorded four ranking snapshots and replayed identically. A separate Montverde build reached a prep semifinal in a 23-game freshman season.
 
 Headless Chrome passed at desktop and mobile widths. It checked live slider and ceiling updates, the custom point counter, New Jersey school search and filtering, creation, localStorage resume, training and recruiting views, and bulk advancement to the first academic checkpoint. Live Vercel was not checked.
+
+## MyCareer daily life
+
+The full suite passed 23 tests on Node.js 22.22.0. The added tests covered discretionary time and activity conflicts, recurring routines, academic and personal calendar stops, improvement without guaranteed rating gains, training costs, drill performance, contact memory, optional dating, simulated savings, injury and clearance, validated requests and version 3 save replay. The existing 3,600-game engine suite also passed.
+
+A separate seeded version 4 career completed four 22-game seasons and graduated with 24 modeled credits on April 24, 2030. It resolved 20 personal events, logged 777 school days, completed 180 recurring free-throw workouts and earned one signature skill. The completed save replayed identically.
+
+Headless Chrome passed at 1440 and 320 CSS pixels. It verified version 4 creation, daily time use, both interactive drills, coach messaging and inbox, an exam stop, save resumption, and a subsequent family check-in. Live Vercel was not checked.

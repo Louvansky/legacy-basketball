@@ -1,3 +1,4 @@
+import { lifePanels } from './life-dashboard.js';
 import { ATTRIBUTE_LABELS, formatHeight } from '../player-build.js';
 import { element, renderGame, tablePanel } from './game-results.js';
 
@@ -58,6 +59,7 @@ function dashboard(career) {
       ...(career.schoolFacts ? [panel('School profile', [career.schoolFacts.type, career.schoolFacts.county + ' County', career.schoolFacts.conference,
         career.schoolFacts.classification].filter(Boolean).join(' · ')),
         ...(career.schoolHistory ? [panel('Simulated school legacy', `${career.schoolHistory.championships} tournament titles · ${career.schoolHistory.schoolScoring} season scoring record · ${career.schoolHistory.divisionOne} tracked Division I commitment`)] : [])] : []),
+      ...(career.life ? [panel('Life today', `${career.life.date} · Energy ${Math.round(career.life.energy)}/100 · Stress ${career.life.stress}/100 · ${career.life.remaining} discretionary minutes`)] : []),
       panel('Current role', `${career.role} · Coach trust ${status.trust}/100 · Team chemistry ${status.chemistry}/100 · Morale ${status.morale}/100`),
       feed('Around the nation', news.slice(-4).reverse(), 'Results appear after the first round of games.'),
     ];
@@ -134,6 +136,8 @@ function dashboard(career) {
     ];
     case 'academics': return [
       panel('Academic standing', `${career.academics.gpa} GPA · ${career.eligible ? 'Eligible' : 'Ineligible'} · Simulated minimum ${career.academics.cutoff}.`),
+      ...(career.life ? [tablePanel('Course performance', ['Course', 'Standing'], Object.entries(career.life.courses)),
+        panel('Graduation progress', `${career.life.academicCredits} of 24 modeled credits · ${career.life.attendance} school days attended · ${career.life.backlog} outstanding workload points`)] : []),
       panel(career.academics.warning ? 'Academic warning' : 'Academic options',
         career.academics.warning ? 'Your GPA is near or below the eligibility threshold. Choose study hall, tutoring or summer classes when offered to regain standing.' :
           'Academic choices and coursework affect eligibility. The schedule flags upcoming decision rounds.'),
@@ -160,15 +164,19 @@ function dashboard(career) {
   }
 }
 
-export function showTabs(career, report, box) {
+export function showTabs(career, report, box, submit) {
+  const tabs = career.life ? [TABS[0], ['daily', 'Daily life', '◷'], ['development', 'Development center', '◇'],
+    ['phone', 'Phone', '▣'], ...TABS.slice(1)] : TABS;
+  if (!tabs.some(([id]) => id === current)) current = 'overview';
   navigation.hidden = false;
   function update() {
-    report.replaceChildren(...dashboard(career));
+    const life = career.life && lifePanels(current, career, submit);
+    report.replaceChildren(...(life ?? dashboard(career)));
     box.hidden = !(current === 'statistics' && career.lastGame);
     if (!box.hidden) renderGame(box.querySelector('div'), career.lastGame);
-    [...navigation.children].forEach((button, index) => button.setAttribute('aria-pressed', String(TABS[index][0] === current)));
+    [...navigation.children].forEach((button, index) => button.setAttribute('aria-pressed', String(tabs[index][0] === current)));
   }
-  navigation.replaceChildren(...TABS.map(([id, label, symbol]) => {
+  navigation.replaceChildren(...tabs.map(([id, label, symbol]) => {
     const button = element('button');
     button.type = 'button';
     const icon = element('span', symbol);

@@ -3,6 +3,7 @@ import {
   POSITIONS, STATES, archetypesFor, buildRatings, formatHeight, positionOptions, schoolProjection,
   validateBuild, weightLimits,
 } from './player-build.js';
+import { BACKGROUNDS, GOALS, PERSONALITIES } from './life-options.js';
 import { readSaves, writeSaves } from './saves.js';
 import { element } from './components/game-results.js';
 
@@ -172,7 +173,9 @@ async function createCareer() {
   if (!schoolId) throw new Error('Choose a high school before starting.');
   const name = `${build.firstName} ${build.lastName}`;
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  const state = { version: 3, profile: { name, schoolId, position: build.position, seed, build }, commands: [] };
+  const life = { background: fields.lifeBackground.value, personality: fields.lifePersonality.value,
+    goal: fields.lifeGoal.value, jersey: Number(fields.jersey.value), romance: fields.romance.checked };
+  const state = { version: 4, profile: { name, schoolId, position: build.position, seed, build, life }, commands: [] };
   const response = await fetch('/api/career/season', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state),
   });
@@ -186,6 +189,7 @@ async function createCareer() {
 function setup() {
   form.noValidate = true;
   for (const [key, values] of Object.entries({
+    lifeBackground: BACKGROUNDS, lifePersonality: PERSONALITIES, lifeGoal: GOALS,
     state: STATES, position: POSITIONS, frame: FRAMES, hand: HANDS, difficulty: DIFFICULTIES, circumstances: CIRCUMSTANCES,
   })) setOptions(fields.namedItem(key), values, ({ state: 'NJ', frame: 'Balanced' })[key]);
   for (const [key, title] of Object.entries(ATTRIBUTE_LABELS)) {

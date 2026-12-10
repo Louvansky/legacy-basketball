@@ -34,9 +34,19 @@ School and event references:
 - Out-of-state programs were carried forward from the [CIF Southern Section](https://cifss.org/allcifss/2025-26-boys-basketball/), [Metro Classic](https://metroclassicbasketball.com/teams.html) and [Montverde Athletics](https://mvasports.com/sports/mens-basketball/schedule/2026-27?grid=true).
 - [NCAA New Jersey Athletic Conference directory](https://web3.ncaa.org/directory/orgDetail?id=891), [Essex County College Athletics](https://catalog.essex.edu/student-life-activities/athletics/) and the [NBPA Top 100 Camp](https://top100camp.com/about/) describe representative recruiting and event pathways.
 
-Continue Game on the homepage opens localStorage saves. Versions 1 and 2 still replay their original schedules. A completed version 1 career can still continue its offseason in a separate version 2 save. The new builder saves version 3, which uses the expanded league.
+Continue Game on the homepage opens localStorage saves. Versions 1 and 2 still replay their original schedules. A completed version 1 career can still continue its offseason in a separate version 2 save. Version 3 saves continue in the expanded league. The builder creates version 4 saves with the daily life simulation.
 
 `GET /api/career/schools` serves the legacy school selection. `GET /api/career/builder` serves the expanded program catalog. `POST /api/career/season` validates and replays the versioned save. Version 3 adds the player builder fields to `profile.build`. The browser previews the build with the same rules the server uses.
+
+## MyCareer daily life
+
+New careers start on September 1, 2026. The builder adds a household background, personality, goal, jersey number and an optional dating setting. The **Daily life** tab manages limited time around practices, school and games. Set one recurring activity per day of the week or choose activities on the current day. Calendar jumps and bulk games stop at required personal events. The main career panel shows the next scheduled basketball event.
+
+The **Development center** supports gradual skill progression, training venues, a free-throw timing drill, decision-based film study and simulated workouts. Fatigue, skill limits, program resources and work habits affect progress. Rest and rehabilitation change readiness, and an injury keeps the player out until simulated clearance. Sustained practice plus varsity production can unlock a signature ability.
+
+The **Phone** holds fictional contacts, conversations, a social feed and a simulated wallet. Work, venue costs, savings and cosmetic shoes use in-game money. Activity choices and messages affect relationships, academics or readiness. Course records and graduation credits appear in **Academics**. Prior save versions preserve their existing replay rules.
+
+The current module uses a compact cast, three signature skills, two interactive drills, cosmetic shoes and modeled health and school rules. Deeper recruiting conversations and teammate storylines, real NIL rule modeling, and additional style options remain future work.
 
 ## Simulation Lab
 
