@@ -37,6 +37,8 @@ export function nextPreseason(life) {
   const next = Object.keys(preseason).map(Number).find((offset) => {
     const day = epoch(life.year) + offset;
     const activity = preseason[offset].activity;
+    if (life.story && preseason[offset].decision) return false;
+
     return day >= life.day && !life.resolved.includes(day) &&
       !life.entries.some((entry) => entry.day === day && entry.id === activity);
   });
@@ -62,11 +64,11 @@ export function dailyPlan(career) {
 export function dayGate(life) {
   const offset = schoolYear(life);
   if (life.resolved.includes(life.day)) return null;
-  if (preseasonSession(life)?.decision) return 'rotation';
+  if (!life.story && preseasonSession(life)?.decision) return 'rotation';
   if ([24, 70, 144, 210].includes(offset)) {
     if (!life.management || offset === 144 || life.backlog >= 9 || life.management === 'full') return 'exam';
   }
-  if (offset === 42) return life.contacts.family.bond >= 52 ? 'family' : 'check-in';
+  if (!life.story && offset === 42) return life.contacts.family.bond >= 52 ? 'family' : 'check-in';
   return null;
 }
 
@@ -88,7 +90,9 @@ export function finishDay(career) {
   life.sleepQuality = clamp(life.sleepQuality + (habits.sleep === 0 ? 1 : -2), 25, 95);
   life.energy = clamp(life.energy + 12 + life.sleepQuality / 10 + (habits.meals === 0 ? 5 : -2), 0, 100);
   life.soreness = clamp(life.soreness - (habits.hydration === 0 ? 9 : 5), 0, 100);
-  life.stress = clamp(life.stress + (life.backlog >= 10 ? 2 : -1), 0, 100);
+  const academicStress = life.story ? (plan.school && life.backlog >= 10 ? 2 : life.backlog >= 7 ? 0 : -2) :
+    life.backlog >= 10 ? 2 : -1;
+  life.stress = clamp(life.stress + academicStress + (life.story && life.soreness > 55 ? 2 : 0), 0, 100);
   career.status.fatigue = clamp(career.status.fatigue - (habits.sleep === 0 ? 6 : 3), 0, 100);
   if (life.injury) {
     life.injury.remaining--;

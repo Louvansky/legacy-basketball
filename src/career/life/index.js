@@ -1,6 +1,7 @@
 import { ACTIVITIES, ENVIRONMENTS, EQUIPMENT, FILM_QUESTIONS, HABITS } from '../../../public/js/life-options.js';
 import { ARCHETYPES } from '../../../public/js/player-build.js';
 import { clamp, seededRandom } from '../../simulation/random.js';
+import { beginStories, resolveStory, storyEvent } from './stories.js';
 import { CareerError } from '../season.js';
 import { basketballDate, checkInjury, dailyPlan, dateLabel, dayGate, epoch, finishDay, fixtureDay, nextPreseason, preseasonSession, risk, schoolYear, weekday } from './calendar.js';
 
@@ -33,7 +34,7 @@ export function createLife(profile, player, school) {
   const birthMonth = 1 + Math.floor(random() * 8);
   const birthDate = 1 + Math.floor(random() * 27);
   const birth = `2011-${String(birthMonth).padStart(2, '0')}-${String(birthDate).padStart(2, '0')}`;
-  return {
+  const life = {
     ...(profile.integrated && { management: 'balanced', priority: 'none', advancement: null, latestActivity: null }),
     birth, background, personality, goal, romance, jersey, day: epoch(0), year: 0, used: 0, actions: 0, playedToday: false,
     traits: abilities, happiness: 68, stress: background === 'Competitive athletic household' ? 31 : 22,
@@ -53,6 +54,8 @@ export function createLife(profile, player, school) {
     },
     ...(romance && { connection: 'Friends' }),
   };
+  if (profile.activeStory) beginStories(life);
+  return life;
 }
 
 function memory(career, id, text, bond = 0) {
@@ -204,6 +207,8 @@ function executeActivity(career, id, venue = 'school', score = 50) {
 
 export function lifeDecision(career) {
   const { life } = career;
+  const situation = storyEvent(career);
+  if (situation) return { ...situation, command: 'story-choice' };
   const gate = dayGate(life);
   if (gate === 'rotation') return {
     title: 'Varsity rotation evaluation',
@@ -215,6 +220,8 @@ export function lifeDecision(career) {
     ],
   };
   if (gate === 'exam') return {
+    ...(life.story && { category: 'Academics', characters: [life.contacts.teacher.name], date: dateLabel(life.day),
+      previous: life.contacts.teacher.memory.at(-1)?.text }),
     title: 'Exam and assignment checkpoint',
     situation: `You have ${life.backlog} outstanding workload points. Unfinished work can affect GPA and eligibility.`,
     options: [
@@ -290,7 +297,7 @@ function advanceDays(career, target) {
   const stop = Math.min(target, epoch(life.year + 1) - 1, event ?? Infinity);
   const before = life.day;
   const summary = { days: 0, workouts: 0, academics: 0, recovery: 0, organized: [], skipped: 0 };
-  while (life.day < stop && !dayGate(life) && !dailyPlan(career).game) {
+  while (life.day < stop && !dayGate(life) && !storyEvent(career) && !dailyPlan(career).game) {
     const planned = life.routine[weekday(life.day)];
     const session = preseasonSession(life);
     const jobs = [];
@@ -299,6 +306,8 @@ function advanceDays(career, target) {
     if (life.management && life.priority !== 'none' && [3, 6].includes(weekday(life.day)) && !planned && !session) {
       jobs.push({ id: life.priority });
     }
+    if (life.story && life.management !== 'full' && dailyPlan(career).school && life.backlog >= 6 &&
+        !jobs.some(({ id }) => ['homework', 'tutoring'].includes(id))) jobs.unshift({ id: 'homework' });
     if (life.management && life.management !== 'full') {
       if ([24, 70, 210].includes(schoolYear(life)) && !dayGate(life)) jobs.push({ id: 'homework' });
       else if (life.energy < 40 || life.soreness > 60) jobs.unshift({ id: 'rest' });
@@ -327,7 +336,7 @@ function advanceDays(career, target) {
     }
     life.advancement = summary;
   }
-  return !dayGate(life);
+  return !dayGate(life) && !storyEvent(career);
 }
 
 export function reachGameDay(career) {
@@ -355,6 +364,13 @@ export function changeLifeYear(career, year) {
     life.schoolId = school.id;
     life.stress = clamp100(life.stress + 7);
     memory(career, 'friend', 'The new school changes our routine. We can still make time to keep in touch.', -3);
+  }
+  if (life.story) {
+    life.story.rotationEdge = 0;
+    life.story.practice = null;
+    life.story.gameNews = null;
+    life.story.firstStart = null;
+    life.story.recruitContact = null;
   }
   life.year = year;
   life.day = epoch(year);
@@ -437,6 +453,24 @@ function sendMessage(career, command) {
 export function lifeCommand(career, command, recruiting) {
   const { life, status } = career;
   const { type, id, value, venue } = command;
+  if (type === 'enable-story') {
+    beginStories(life);
+    life.management ??= 'balanced';
+    life.priority ??= 'none';
+    return;
+  }
+  if (type === 'story-choice') {
+    return resolveStory(career, id, {
+      memory,
+      activity: (career, task) => {
+        const issue = executeActivity(career, task);
+        if (issue) throw new CareerError(issue);
+      },
+    });
+  }
+  if (storyEvent(career) && ['life-choice', 'advance-life', 'activity', 'drill'].includes(type)) {
+    throw new CareerError('Respond to the current situation on Home before continuing.');
+  }
   if (type === 'management') {
     life.management = id;
     life.priority ??= 'none';
@@ -561,6 +595,8 @@ export function lifeView(career, colleges) {
     calendarBlocked: basketballDate(career) === life.day,
     preseason: preseasonSession(life), nextPreseason: nextPreseason(life),
     nextBasketballEvent: basketballDate(career) == null ? null : dateLabel(basketballDate(career)),
+    stressNote: life.stress >= 70 ? (life.backlog >= 7 ? 'Unfinished assignments are adding pressure.' :
+      life.soreness >= 45 ? 'Recent workload is carrying over.' : 'A crowded schedule has added pressure. A support or recovery choice can help.') : null,
     nextGame: next == null ? null : dateLabel(next), nextExam: exam == null ? null : dateLabel(exam), obligations,
     decision: lifeDecision(career), events: life.entries.slice(-20).reverse(), messages: life.messages.slice(-25).reverse(),
     finance: life.finance.slice(-15).reverse(),

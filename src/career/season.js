@@ -58,7 +58,7 @@ export function matchTeam(career) {
     clamp(54 + Math.round((school.depth - 65) * 0.34) +
       Math.round((school.roster.find(({ id }) => id === starterId).overall - overallRating(player.primaryPosition, player.attributes)) * 0.7), 48, 80);
   const relationship = career.life?.management ? (career.life.contacts.coach.bond - 54) * .17 : 0;
-  const trust = clamp(status.trust + relationship, 0, 100);
+  const trust = clamp(status.trust + relationship + (career.life?.story?.rotationEdge ?? 0), 0, 100);
   const start = trust >= threshold;
   const replaced = start ? starterId : backup.id;
   const athletes = school.roster.map((entry) => entry.id === replaced ? {

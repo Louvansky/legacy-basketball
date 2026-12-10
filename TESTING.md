@@ -110,3 +110,11 @@ A seeded headless Chrome walkthrough started an ordinary floor general at Marion
 | Technology High School | 60–47 win | 23 | 0 | 4 |
 
 The final game followed two game-day workouts. The coach reviewed five assists and three turnovers. The player remained an unknown, unranked prospect, with visibility rising from 6 to 8. This walkthrough illustrates carry-in fatigue and the value of playmaking. The controlled samples establish the observed performance difference. The four-section layout fit 1440- and 320-pixel browser widths. Live Vercel was not checked.
+
+## Active MyCareer situations
+
+The full suite passed 29 tests on Node.js 22.22.0. The new cases cover chronological stops, alternative preparation and practice choices, time and energy effects, separate varsity and scrimmage statistics, delayed follow-up, no double resolution, restoration of a pending situation and a paused possession, opt-in for existing version 4 saves, and advancement through the offseason into a distinct sophomore opener.
+
+The seeded Chrome walkthrough created an ordinary point guard at Marion P. Thomas Charter. Home surfaced the rotation opening on September 6, 2026 and an interactive scrimmage on September 15. The prospect chose a scorer’s preparation plan and played three key moments. His unit lost 21–26. He recorded three points and zero assists, while the incumbent recorded two points and four assists. The coach carried a temporary −3 rotation evaluation into the season, alongside the other rotation inputs.
+
+The same walkthrough continued to the coach meeting, a teammate workout, the first progress report, and a birthday invitation rescheduled from September 21 to September 29. Tutoring and shared training left the player with a 3.04 GPA and 66 team chemistry. The browser restored the pending event after switching tabs and reloading, then restored the same scrimmage possession from the homepage. The November 27 varsity opener at Barringer ended 60–63. The controlled player recorded two assists in 20:16 and the final trace matched the box score. Desktop and mobile layout checks used widths of 1440 and 320 pixels. Live Vercel was not checked.

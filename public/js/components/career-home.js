@@ -1,3 +1,4 @@
+import { ACTIVITIES } from '../life-options.js';
 import { element } from './game-results.js';
 
 export const shortDate = (value) => new Intl.DateTimeFormat('en-US', {
@@ -23,9 +24,12 @@ export function homeBriefing(career, go) {
   if (life) {
     const items = life.obligations.map(({ time, label }) => `${label} ${time}`).join(' · ');
     const today = block('Today', `${shortDate(life.date)} · ${items || 'No fixed commitments'}`, 'home-today');
-    const state = [`${life.remaining} min free`, `${Math.round(life.energy)} energy`];
+    const state = [`${life.remaining} min free`, life.energy < 45 ? 'Recovery would help' : 'Ready for a normal workload'];
     if (life.injury) state.push(`Cleared in ${life.injury.remaining} days`);
     today.append(element('p', state.join(' · '), 'game-meta'));
+    if (life.stressNote) today.append(element('p', life.stressNote));
+    const focus = ACTIVITIES[life.priority];
+    if (focus?.skill) today.append(element('p', `${focus.name} · ${life.progress[focus.skill] ?? 0}/100 toward the next grade`, 'game-meta'));
     results.push(today);
   }
   if (objective) {
@@ -54,6 +58,9 @@ export function homeBriefing(career, go) {
     const event = block(development.title, development.detail, 'home-update');
     event.prepend(element('p', 'Recent development', 'status'));
     results.push(event);
+  }
+  if (life?.story?.practice && !career.games.length) {
+    results.push(block('The practice report', life.story.practice.recap));
   }
   if (life?.gameReview) {
     const { text, prep, opponent } = life.gameReview;

@@ -53,10 +53,13 @@ function cards(values) {
 function daily(career, submit, mode) {
   const { life } = career;
   const view = section('Daily calendar', `${readableDate(life.date)} · ${life.remaining} discretionary minutes`);
-  view.append(cards([
+  const wellness = element('details');
+  wellness.append(element('summary', 'Readiness details'), cards([
     ['Energy', Math.round(life.energy)], ['Soreness', Math.round(life.soreness)], ['Stress', life.stress],
     ['Sleep quality', life.sleepQuality], ['Happiness', life.happiness], ['Injury risk index', life.injuryRisk],
   ]));
+  view.append(wellness);
+  if (life.stressNote) view.append(element('p', life.stressNote, 'game-meta'));
   for (const event of life.obligations) view.append(element('p', `${event.time} · ${event.label}`));
   if (!life.obligations.length) view.append(element('p', 'No fixed commitments today.'));
   if (life.nextGame || life.nextExam) view.append(element('p',
@@ -67,7 +70,9 @@ function daily(career, submit, mode) {
     ['Next game', { type: 'advance-life', id: 'game' }, !life.nextGame || life.calendarBlocked],
     ['Next important date', { type: 'advance-life', id: 'decision' }, life.calendarBlocked],
   ], submit));
-  const activities = section('Plan an activity', 'Activities use remaining time today. Recurring plans run when a day closes and skip conflicts.');
+  const activities = element('details', undefined, 'lab-panel manual-activities');
+  activities.append(element('summary', 'Optional manual activities'),
+    element('p', 'Activities use remaining time today. Ordinary commitments can run through routines.', 'game-meta'));
   const options = Object.entries(ACTIVITIES).filter(([id, item]) => (!item.skill || id === 'pickup') && (id !== 'date' || life.connection === 'Dating'))
     .map(([id, item]) => [id, `${item.name} · ${item.minutes} min`]);
   const pick = picker('Activity', options);
@@ -101,6 +106,7 @@ function daily(career, submit, mode) {
   const apply = button(life.management ? 'Apply preference' : 'Enable updated routines', () =>
     submit({ type: 'management', id: style.select.value }));
   preferences.append(style.field, apply);
+  if (!life.story) preferences.append(button('Enable story events', () => submit({ type: 'enable-story', id: 'on' })));
   if (mode === 'daily') return [view, activities, ...(life.management === 'full' ? [routines] : [])];
   if (mode === 'wellness') return [health, identity];
   return [preferences, routines];

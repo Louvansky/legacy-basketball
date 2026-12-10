@@ -113,3 +113,20 @@
   .navigation .nav-links { flex-wrap: wrap; gap: .35rem .65rem; }
   #career-nav button { padding-inline: .48rem; }
 }
+
+#career-action > .situation {
+  position: relative; overflow: hidden;
+  background: radial-gradient(ellipse at 95% 0, var(--situation-glow, #514025), transparent 69%), #1f1c17;
+  border-top-color: var(--situation-accent, var(--gold));
+  padding: clamp(1.15rem, 3vw, 2.2rem);
+}
+.situation-basketball { --situation-glow: #594425; }
+.situation-personal-life { --situation-accent: #d9a4a1; --situation-glow: #563736; }
+.situation-academics { --situation-accent: #aebad8; --situation-glow: #383f56; }
+.situation-recruiting { --situation-accent: #9ac8aa; --situation-glow: #304c3a; }
+.situation-milestone { --situation-accent: #f2d594; --situation-glow: #5b4a2c; }
+.situation-kind { color: var(--situation-accent, var(--gold)); font-weight: 750; text-transform: uppercase; letter-spacing: .11em; font-size: .75rem; }
+.situation-cast { font-weight: 700; color: var(--muted); }
+#career-interruption { display: flex; justify-content: space-between; align-items: center; gap: .65rem; border-left: 3px solid var(--gold); background: #2d2519; padding: .55rem .7rem; }
+#career-interruption[hidden] { display: none; }
+.manual-activities > summary { cursor: pointer; }

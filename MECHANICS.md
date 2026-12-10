@@ -20,3 +20,12 @@ Career commands are validated on the server. Each action is persisted as part of
 | Transfers and rivalries | Transfer applications, offers, school changes and repeated close games persist. | Transfers change roster competition, exposure and relationships. Close games create recorded rivalry context. | Transfers explain program fit and home geography. Rivalry watch is descriptive and has no gameplay modifier. |
 | Game control and presentation | Interactive actions, full games and bulk simulations use the shared engine, with deterministic replay from saved choices. | User possession choices affect who takes the action and how the engine resolves it. | Interactive and individually simulated games provide recorded possessions. Bulk games keep box scores and reviews. An individually simulated game does not imply user agency over intermediate trips. |
 | Identity and legacy | Goals, background, age, traits, reputation, achievements and milestones. | Some traits affect training and preparation. Exposure gates evaluation. Social followers, jersey choice and several identity traits remain descriptive. | Home shows one contextual objective. Season history records actual results. Public milestones apply to the simulated universe. |
+
+
+## Active situation pass
+
+The day loop checks scheduled games, exam gates, overdue story stages and contextual events each simulated date. An unresolved story is recreated from its date, saved choices and state on replay. Each resolved event receives a unique year-scoped key. Optional manual activities remain behind a disclosure in My Life.
+
+The position battle uses the shared engine for a short scrimmage against the starting incumbent. The prep choice sets a lasting workout priority. The game generates the evaluation, and the subsequent coach conversation applies a temporary lineup factor that tapers as varsity data comes in. Scrimmage lines are separate from school records. Observing the session has a different consequence from playing it and does not generate a fabricated box score.
+
+Personal choices now include an invitation that can be rescheduled, an actual follow-up, and conditional responses to partner schedules, money, pressure and injury. Academics, recruiter evaluation and regular-season feedback have contextual gates. Support identifies likely workload causes and can reduce stress or pause an extra training priority. Most contexts still use a small set of paths. AAU, national showcases and transfers continue to use their existing seasonal decision sequences.

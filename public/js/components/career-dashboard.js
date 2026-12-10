@@ -177,6 +177,7 @@ export function showTabs(career, report, box, submit) {
   const workspace = document.querySelector('#career-workspace');
   const action = document.querySelector('#career-action');
   const trigger = document.querySelector('#phone-trigger');
+  const interruption = document.querySelector('#career-interruption');
   const dialog = document.querySelector('#career-phone');
   const phoneContent = document.querySelector('#phone-content');
   navigation.hidden = false;
@@ -193,6 +194,12 @@ export function showTabs(career, report, box, submit) {
   function update() {
     const briefing = current === 'home';
     action.hidden = !(briefing || current === 'games');
+    const pending = career.moment ?? career.life?.decision ?? career.decision;
+    interruption.hidden = !action.hidden || !pending;
+    interruption.replaceChildren(...(interruption.hidden ? [] : [
+      element('p', `Response needed · ${pending.title}`),
+      actionButton('Return to situation', () => navigate('home')),
+    ]));
     workspace.classList.toggle('has-briefing', briefing);
     const cards = briefing ? homeBriefing(career, navigate) : current === 'games' ?
       [panel('Matchup', career.upcoming ? `${career.upcoming.away} at ${career.upcoming.home}` : 'Focus on your next career decision.')] :

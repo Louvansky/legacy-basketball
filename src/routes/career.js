@@ -28,6 +28,8 @@ function validProfile(profile, schools) {
 function validLifeCommand({ type, id, value, venue }) {
   if (typeof id !== 'string') return false;
   const listed = (object, key) => typeof key === 'string' && Object.hasOwn(object, key);
+  if (type === 'enable-story') return id === 'on';
+  if (type === 'story-choice') return /^[a-z-]{1,24}$/.test(id);
   if (type === 'management') return listed(MANAGEMENT, id);
   if (type === 'priority') return id === 'none' || (listed(ACTIVITIES, id) && Boolean(ACTIVITIES[id].skill));
   if (type === 'life-choice') return ['exam-study', 'exam-teacher', 'exam-schedule', 'family-talk', 'family-later', 'rotation-workout', 'rotation-film', 'rotation-rest'].includes(id);
@@ -82,7 +84,7 @@ career.post('/season', json({ limit: '96kb' }), (request, response) => {
   try {
     const replay = version === 1 ? replayCareer : replayHighSchool;
     const cleanedLegacy = legacy && { ...legacy, profile: { ...legacy.profile, name: legacy.profile.name.trim() } };
-    response.json(replay({ name: profile.name.trim(), schoolId: profile.schoolId, position: profile.position, seed: profile.seed, ...(version >= 3 && { build: profile.build }), ...(version === 4 && { life: profile.life, integrated: profile.integrated === true }) }, commands, cleanedLegacy));
+    response.json(replay({ name: profile.name.trim(), schoolId: profile.schoolId, position: profile.position, seed: profile.seed, ...(version >= 3 && { build: profile.build }), ...(version === 4 && { life: profile.life, integrated: profile.integrated === true, activeStory: profile.activeStory === true }) }, commands, cleanedLegacy));
   } catch (error) {
     if (!(error instanceof CareerError)) throw error;
     response.status(409).json({ error: error.message });

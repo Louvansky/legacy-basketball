@@ -13,6 +13,7 @@ import { attachClass, developProspects, prospectPool, rankProspects, recruitingI
 import { buildSchedule, programsForYear } from './schools.js';
 import { CareerError, matchTeam, playerId, replayCareer, resolveCareerMoment } from './season.js';
 import { changeLifeYear, createLife, lifeCommand, lifeDecision, lifeView, reachBasketballEvent, reachGameDay, recordLifeGame } from './life/index.js';
+import { completePractice } from './life/stories.js';
 import { dateLabel, epoch } from './life/calendar.js';
 import { improve, summerDecision, summerStages } from './summer.js';
 
@@ -338,6 +339,29 @@ function completeGame(career, result) {
     detail: `${won ? 'Won' : 'Lost'} ${own.points}–${other.points} vs. ${other.name}. ${played ? `${line.points} PTS in ${(line.seconds / 60).toFixed(1)} min. ` : 'DNP. '}${reason}.`,
     changes: [] });
   if (career.life) recordLifeGame(career, entry);
+  if (career.life?.story) {
+    const { life } = career;
+    const story = life.story;
+    if (entry.line?.starter && !story.firstStart && !career.games.slice(0, -1).some(({ line }) => line?.starter) &&
+        !career.archives.some(({ lifeGoal }) => lifeGoal === 'Varsity starter')) {
+      story.firstStart = { day: life.day, opponent: entry.opponent };
+    }
+    const rival = (life.rivals[entry.opponent] ?? 0) >= 2;
+    const poor = entry.line?.fieldGoalsAttempted >= 5 && entry.line.percentages.fieldGoal < 35;
+    if (rival || poor) {
+      const kind = rival ? 'rival-review' : 'performance-review';
+      if (!story.seen[`${career.year}-${kind}`]) story.gameNews = { kind, opponent: entry.opponent, due: life.day + 1,
+        detail: rival ? `You’ve played ${life.rivals[entry.opponent]} close games against ${entry.opponent}. The staff wants to review the matchup before the next meeting.` :
+          `You shot ${entry.line.fieldGoalsMade}-for-${entry.line.fieldGoalsAttempted} against ${entry.opponent}. The staff offers to review your shot selection.` };
+    }
+    if (entry.line && Math.abs(story.rotationEdge) > 0) {
+      story.rotationEdge += story.rotationEdge > 0 ? -1 : 1;
+    }
+    if (career.year >= 1 && !story.recruitContact && !story.seen[`${career.year}-staff-check`]) {
+      const staff = recruiting(career).colleges.find(({ status }) => ['Evaluating', 'Scholarship offer', 'Recruiting opportunity'].includes(status));
+      if (staff) story.recruitContact = { program: staff.name, reason: staff.reason, due: life.day + 1 };
+    }
+  }
   advanceBracket(career, fixture, result, won);
 }
 
@@ -451,10 +475,10 @@ function advance(career, command) {
   if (career.phase === 'complete') throw new CareerError('This high-school career has ended.');
   if (career.active) {
     if (command.type !== 'moment') throw new CareerError('Resolve the current possession before continuing.');
-    resolveCareerMoment(career, command.id, completeGame);
+    resolveCareerMoment(career, command.id, career.activeKind === 'practice' ? completePractice : completeGame);
     return;
   }
-  if (career.life && ['life-choice', 'activity', 'drill', 'routine', 'habit', 'message', 'relationship', 'finance', 'gear', 'post', 'advance-life', 'management', 'priority'].includes(command.type)) {
+  if (career.life && ['life-choice', 'story-choice', 'enable-story', 'activity', 'drill', 'routine', 'habit', 'message', 'relationship', 'finance', 'gear', 'post', 'advance-life', 'management', 'priority'].includes(command.type)) {
     lifeCommand(career, command, command.type === 'message' && command.id === 'recruiter' ? recruiting(career).colleges : null);
     return;
   }
@@ -580,6 +604,7 @@ export function replayHighSchool(profile, commands, legacy) {
       .map((value) => appearances ? (value / appearances).toFixed(1) : '—'),
     scouting: appearances ? `${appearances} varsity appearances · ${player.archetype} · ${rank.overall} OVR` : 'Scouting report updates after your first varsity minutes.',
     year: years[year], phase, games, roster, archives: career.archives, standings: ordered, seasonStats, careerStats,
+    ...(career.activeKind && { activeKind: career.activeKind }),
     upcoming, calendar, lastGame: career.lastGame ?? null, moment: career.moment ?? null,
     lastMoment: career.lastMoment ?? null, decision: publicDecision(pending(career)), history,
     finish: phase === 'complete' ? (career.life?.graduationPending ? 'Career complete · graduation pending' : 'High school career complete') : null, news: career.news,
