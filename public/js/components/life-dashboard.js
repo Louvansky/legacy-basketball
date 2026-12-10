@@ -1,4 +1,4 @@
-import { ACTIVITIES, ENVIRONMENTS, EQUIPMENT, HABITS } from '../life-options.js';
+import { ACTIVITIES, ENVIRONMENTS, EQUIPMENT, HABITS, MANAGEMENT } from '../life-options.js';
 import { ATTRIBUTE_LABELS } from '../player-build.js';
 import { element, tablePanel } from './game-results.js';
 
@@ -50,7 +50,7 @@ function cards(values) {
   return list;
 }
 
-function daily(career, submit) {
+function daily(career, submit, mode) {
   const { life } = career;
   const view = section('Daily calendar', `${readableDate(life.date)} · ${life.remaining} discretionary minutes`);
   view.append(cards([
@@ -96,7 +96,14 @@ function daily(career, submit) {
   }
   const identity = section('Personal profile', `Age ${life.age} · Birthday ${life.birth} · ${life.background} · ${life.personality} · Jersey #${life.jersey}`);
   identity.append(element('p', `Goal: ${life.goal}${life.goalMet ? ' · Achieved' : ''}`), cards(Object.entries(life.traits).map(([label, value]) => [pretty(label), value])));
-  return [view, activities, routines, health, identity];
+  const preferences = section('Management style', 'Choose how much day-to-day planning you see. Your attributes, competition, and recruiting rules stay the same.');
+  const style = picker('Management style', Object.entries(MANAGEMENT), life.management ?? 'balanced');
+  const apply = button(life.management ? 'Apply preference' : 'Enable updated routines', () =>
+    submit({ type: 'management', id: style.select.value }));
+  preferences.append(style.field, apply);
+  if (mode === 'daily') return [view, activities, ...(life.management === 'full' ? [routines] : [])];
+  if (mode === 'wellness') return [health, identity];
+  return [preferences, routines];
 }
 
 function timingDrill(career, submit, parent, venue) {
@@ -175,7 +182,10 @@ function development(career, submit) {
   }
   for (const field of [action, venue]) field.select.addEventListener('change', sync);
   sync();
-  main.append(action.field, venue.field, hint, simulate, interactive, drills);
+  const focus = picker('Weekly skill priority', [['none', 'No automatic workouts'], ...options], life.priority ?? 'none');
+  const selectFocus = button('Save training priority', () => submit({ type: 'priority', id: focus.select.value }));
+  main.append(focus.field, selectFocus, element('p', 'The priority runs on open Wednesdays and Saturdays. A specific daily routine takes precedence.', 'game-meta'),
+    action.field, venue.field, hint, simulate, interactive, drills);
   return [
     main,
     tablePanel('Development progress', ['Attribute', 'Rating', 'Ceiling', 'Progress'], Object.entries(career.player.attributes)
@@ -195,7 +205,7 @@ const contactChoices = {
   recruiter: [['scouting-feedback', 'Ask about scouting interest']],
 };
 
-function phone(career, submit) {
+export function phone(career, submit, category) {
   const { life } = career;
   const list = section('Contacts and conversations', 'Follow up with people who know your career. Messages can affect trust and relationships.');
   for (const [id, contact] of Object.entries(life.contacts)) {
@@ -230,6 +240,9 @@ function phone(career, submit) {
     ]),
   ], submit));
   money.append(element('p', `Equipped: ${EQUIPMENT[life.gear].name} · Cosmetic only`, 'game-meta'));
+  if (category === 'relationships') return [list];
+  if (category === 'finances') return [money, tablePanel('Recent transactions', ['Date', 'Transaction', 'Amount'],
+    life.finance.map(({ date, detail, amount }) => [date, detail, `${amount >= 0 ? '+' : '−'}${cash(Math.abs(amount))}`]))];
   return [
     list, tablePanel('Inbox', ['Date', 'From', 'Message'], life.messages.map(({ date, sender, text }) => [date, sender, text])),
     social, money, tablePanel('Recent transactions', ['Date', 'Transaction', 'Amount'], life.finance.map(({ date, detail, amount }) =>
@@ -240,7 +253,8 @@ function phone(career, submit) {
 }
 
 export function lifePanels(current, career, submit) {
-  if (current === 'daily') return daily(career, submit);
+  if (['daily', 'wellness', 'preferences'].includes(current)) return daily(career, submit, current);
+  if (['relationships', 'finances'].includes(current)) return phone(career, submit, current);
   if (current === 'development') return development(career, submit);
   if (current === 'phone') return phone(career, submit);
   return null;

@@ -57,7 +57,9 @@ export function matchTeam(career) {
   const threshold = school.depth === undefined ? 55 :
     clamp(54 + Math.round((school.depth - 65) * 0.34) +
       Math.round((school.roster.find(({ id }) => id === starterId).overall - overallRating(player.primaryPosition, player.attributes)) * 0.7), 48, 80);
-  const start = status.trust >= threshold;
+  const relationship = career.life?.management ? (career.life.contacts.coach.bond - 54) * .17 : 0;
+  const trust = clamp(status.trust + relationship, 0, 100);
+  const start = trust >= threshold;
   const replaced = start ? starterId : backup.id;
   const athletes = school.roster.map((entry) => entry.id === replaced ? {
     ...player, overall: overallRating(player.primaryPosition, player.attributes),
@@ -65,6 +67,7 @@ export function matchTeam(career) {
       Math.max(0, 75 - career.life.energy) * .4 + career.life.soreness * .14 : 0), 0, 100),
     confidence: clamp(53 + status.morale * 0.28 + (career.life ?
       (career.life.traits.confidence - 55) * .10 - career.life.stress * .06 : 0), 40, 85),
+    ...(career.life?.management && { integrated: true }),
     ...(career.life && { signatures: career.life.signatures.map(({ id }) => id) }),
     chemistry: status.chemistry, roleLabel: career.year === undefined ? (start ? 'Freshman starter' : 'Freshman reserve') : (start ? 'Varsity starter' : 'Varsity reserve'),
     responsibilities: player.build ? {
@@ -84,9 +87,10 @@ export function matchTeam(career) {
   const partnerId = start ? backup.id : starterId;
   const target = school.rotation.find(({ playerId: id }) => id === replaced).minutes;
   const partner = school.rotation.find(({ playerId: id }) => id === partnerId).minutes;
-  const shift = clamp((status.trust - 57) * 0.12, -target * 0.5, Math.min(partner * 0.5, 29 - target));
+  const shift = clamp((trust - 57) * 0.12, -target * 0.5, Math.min(partner * 0.5, 29 - target));
   return {
-    ...school, roster: athletes, chemistry: Math.round((school.chemistry + status.chemistry) / 2),
+    ...school, ...(career.life?.management && { integrated: true }), roster: athletes, chemistry: Math.round(clamp((school.chemistry + status.chemistry) / 2 +
+      (career.life?.management ? (career.life.contacts.teammate.bond - 54) * .15 : 0), 0, 100)),
     startingLineup: school.startingLineup.map((id) => id === replaced ? playerId : id),
     rotation: school.rotation.map((slot) => {
       if (slot.playerId === replaced) return { ...slot, playerId, minutes: target + shift };

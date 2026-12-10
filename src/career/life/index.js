@@ -2,7 +2,7 @@ import { ACTIVITIES, ENVIRONMENTS, EQUIPMENT, FILM_QUESTIONS, HABITS } from '../
 import { ARCHETYPES } from '../../../public/js/player-build.js';
 import { clamp, seededRandom } from '../../simulation/random.js';
 import { CareerError } from '../season.js';
-import { basketballDate, checkInjury, dailyPlan, dateLabel, dayGate, epoch, finishDay, fixtureDay, risk, weekday } from './calendar.js';
+import { basketballDate, checkInjury, dailyPlan, dateLabel, dayGate, epoch, finishDay, fixtureDay, nextPreseason, preseasonSession, risk, schoolYear, weekday } from './calendar.js';
 
 const traits = ['ambition', 'confidence', 'discipline', 'workEthic', 'leadership', 'competitiveness', 'loyalty'];
 const clamp100 = (value) => clamp(value, 0, 100);
@@ -34,6 +34,7 @@ export function createLife(profile, player, school) {
   const birthDate = 1 + Math.floor(random() * 27);
   const birth = `2011-${String(birthMonth).padStart(2, '0')}-${String(birthDate).padStart(2, '0')}`;
   return {
+    ...(profile.integrated && { management: 'balanced', priority: 'none', advancement: null, latestActivity: null }),
     birth, background, personality, goal, romance, jersey, day: epoch(0), year: 0, used: 0, actions: 0, playedToday: false,
     traits: abilities, happiness: 68, stress: background === 'Competitive athletic household' ? 31 : 22,
     energy: 83, soreness: 9, sleepQuality: 74, conditioning: player.attributes.stamina,
@@ -69,12 +70,27 @@ function memory(career, id, text, bond = 0) {
 function log(career, id, detail, detailType = 'Activity') {
   const { life } = career;
   life.entries.push({ day: life.day, date: dateLabel(life.day), id, title: detailType, detail });
+  if (life.management) life.latestActivity = { title: detailType, detail, date: dateLabel(life.day) };
   if (life.entries.length > 140) life.entries.shift();
 }
 
 function finance(life, detail, amount) {
   life.cash += amount;
   life.finance.push({ date: dateLabel(life.day), detail, amount });
+}
+
+export function travelCost(career, regular) {
+  if (!career.life?.management) return 0;
+  const { cash, background } = career.life;
+  // Modeled assistance keeps a low-cost route open for local evaluation.
+  return regular <= 8 && (background === 'Limited household budget' || cash < regular) ? 0 : regular;
+}
+
+export function payTravel(career, name, amount) {
+  if (amount > 0) {
+    if (career.life.cash < amount) throw new CareerError('This trip is outside the current travel budget.');
+    finance(career.life, name, -amount);
+  }
 }
 
 function study(career, amount) {
@@ -141,7 +157,17 @@ function executeActivity(career, id, venue = 'school', score = 50) {
   let detail = `${item.minutes} min.`;
   if (item.skill) {
     if (id !== 'film') life.soreness = clamp100(life.soreness + 12);
+    const before = career.player.attributes[item.skill];
     detail = workout(career, id, venue, score);
+    if (life.management) {
+      const skill = ACTIVITIES[id].name.toLowerCase();
+      const observed = career.player.attributes[item.skill] > before ?
+        `Work on ${skill} carried over to your game rating.` :
+        career.player.attributes[item.skill] >= career.player.ceilings[item.skill] ?
+          'This skill has reached its current ceiling. A different focus will give you more room to improve.' :
+          `Your ${skill} session built progress toward a lasting skill gain.`;
+      detail = `${observed} ${detail}`;
+    }
     life.traits.workEthic = clamp100(life.traits.workEthic + 1);
     checkInjury(career);
   }
@@ -179,6 +205,15 @@ function executeActivity(career, id, venue = 'school', score = 50) {
 export function lifeDecision(career) {
   const { life } = career;
   const gate = dayGate(life);
+  if (gate === 'rotation') return {
+    title: 'Varsity rotation evaluation',
+    situation: 'The staff is setting its opening rotation. Show how you can contribute before the first game.',
+    options: [
+      { id: 'rotation-workout', label: 'Take the competitive reps', preview: 'Train against the rotation. Your preparation and readiness affect how the staff responds.' },
+      { id: 'rotation-film', label: 'Walk through your assignment', preview: 'Review team reads and defensive responsibilities. A lower-load chance to build trust.' },
+      { id: 'rotation-rest', label: 'Protect your readiness', preview: 'Use a recovery block and let your prior work speak for you.' },
+    ],
+  };
   if (gate === 'exam') return {
     title: 'Exam and assignment checkpoint',
     situation: `You have ${life.backlog} outstanding workload points. Unfinished work can affect GPA and eligibility.`,
@@ -202,6 +237,24 @@ function resolveGate(career, id) {
   const { life, status } = career;
   const gate = lifeDecision(career);
   if (!gate?.options.some((choice) => choice.id === id)) throw new CareerError('Choose an option from today’s event.');
+  if (id.startsWith('rotation-')) {
+    const activity = { 'rotation-workout': 'pickup', 'rotation-film': 'film', 'rotation-rest': 'rest' }[id];
+    const readiness = life.energy - life.soreness * .42;
+    const issue = executeActivity(career, activity);
+    if (issue && id !== 'rotation-rest') throw new CareerError(issue);
+    if (!issue && id !== 'rotation-rest') {
+      const earned = id === 'rotation-workout' && readiness >= 65 &&
+        ((life.sessions.pickup ?? 0) + (life.sessions.conditioning ?? 0)) >= 2 ? 5 : id === 'rotation-film' ? 3 : 1;
+      status.trust = clamp100(status.trust + earned);
+      memory(career, 'coach', earned >= 5 ?
+        'You handled the competitive reps well. I’ll consider you for a bigger rotation role.' :
+        'You made your assignment clear. Keep building consistency before the opener.', earned);
+    }
+    life.resolved.push(life.day);
+    career.history.push({ title: gate.title, detail: gate.options.find((row) => row.id === id).label,
+      changes: [dateLabel(life.day)] });
+    return;
+  }
   const minutes = id === 'exam-study' ? 75 : ['exam-teacher', 'family-talk'].includes(id) ? 45 : 0;
   if (dailyPlan(career).remaining < minutes) throw new CareerError('There is no room for that option today.');
   life.used += minutes;
@@ -221,10 +274,13 @@ function resolveGate(career, id) {
       change > 0 ? 'Your preparation held up and academic standing improved.' : 'Academic standing held steady.';
   } else if (id === 'family-talk') {
     memory(career, 'family', 'I’m glad you told me how things are going. We can plan around the next busy week.', 6);
-    life.stress = clamp100(life.stress - 9);
-    result = 'Your family relationship improved and stress dropped.';
+    const previousStress = life.stress;
+    life.stress = clamp100(previousStress - 9);
+    result = previousStress > life.stress ? 'Your family relationship improved and stress dropped.' :
+      'Making time for the conversation strengthened trust with your family.';
   } else memory(career, 'family', 'Let me know when you have a quieter day. I would like to hear how things are going.');
   life.resolved.push(life.day);
+  if (life.management) life.latestActivity = { title: gate.title, detail: result, date: dateLabel(life.day) };
   career.history.push({ title: gate.title, detail: result, changes: [dateLabel(life.day)] });
 }
 
@@ -232,10 +288,44 @@ function advanceDays(career, target) {
   const { life } = career;
   const event = basketballDate(career);
   const stop = Math.min(target, epoch(life.year + 1) - 1, event ?? Infinity);
+  const before = life.day;
+  const summary = { days: 0, workouts: 0, academics: 0, recovery: 0, organized: [], skipped: 0 };
   while (life.day < stop && !dayGate(life) && !dailyPlan(career).game) {
     const planned = life.routine[weekday(life.day)];
-    if (planned) executeActivity(career, planned, 'school');
+    const session = preseasonSession(life);
+    const jobs = [];
+    if (session?.activity && life.management !== 'full' && !life.entries.some((entry) => entry.day === life.day && entry.id === session.activity)) jobs.push({ id: session.activity, organized: session.name });
+    if (planned) jobs.push({ id: planned });
+    if (life.management && life.priority !== 'none' && [3, 6].includes(weekday(life.day)) && !planned && !session) {
+      jobs.push({ id: life.priority });
+    }
+    if (life.management && life.management !== 'full') {
+      if ([24, 70, 210].includes(schoolYear(life)) && !dayGate(life)) jobs.push({ id: 'homework' });
+      else if (life.energy < 40 || life.soreness > 60) jobs.unshift({ id: 'rest' });
+    }
+    for (const { id, organized } of jobs) {
+      if (executeActivity(career, id, 'school')) {
+        summary.skipped++;
+        continue;
+      }
+      if (ACTIVITIES[id].skill) summary.workouts++;
+      else if (['homework', 'tutoring'].includes(id)) summary.academics++;
+      else if (['rest', 'sleep', 'rehab'].includes(id)) summary.recovery++;
+      if (organized) summary.organized.push(organized);
+    }
     finishDay(career);
+  }
+  if (life.management && life.day > before) {
+    summary.days = life.day - before;
+    summary.from = dateLabel(before);
+    summary.to = dateLabel(life.day);
+    const previous = life.advancement;
+    if (previous?.to === summary.from && life.collectAdvances) {
+      summary.from = previous.from;
+      for (const key of ['days', 'workouts', 'academics', 'recovery', 'skipped']) summary[key] += previous[key];
+      summary.organized = [...previous.organized, ...summary.organized];
+    }
+    life.advancement = summary;
   }
   return !dayGate(life);
 }
@@ -299,6 +389,20 @@ export function recordLifeGame(career, entry) {
       }
     }
   }
+  if (life.management) {
+    const line = entry.line;
+    const prep = life.preGame;
+    const text = !line ? entry.reason :
+      line.assists >= 3 && line.assists > line.turnovers ?
+        `You created ${line.assists} assists with ${line.turnovers} turnovers. Keep making those reads as we review the rotation.` :
+        line.fieldGoalsAttempted >= 5 && line.percentages.fieldGoal < 35 ?
+          `You shot ${line.fieldGoalsMade}-for-${line.fieldGoalsAttempted}. Let’s review the looks you took and your readiness before the next game.` :
+          `You logged ${(line.seconds / 60).toFixed(1)} minutes in the ${entry.won ? 'win' : 'loss'}. ${line.starter ? 'Keep backing up your starting role.' : 'Your next opportunity is still earned in practice and games.'}`;
+    life.gameReview = { text, prep, exposure: status.exposure, opponent: entry.opponent };
+    if (line && (line.assists >= 3 || line.fieldGoalsAttempted >= 5 || career.week === 0)) {
+      memory(career, 'coach', text, line.assists >= 3 && line.assists > line.turnovers ? 2 : 0);
+    }
+  }
   if (Math.abs(entry.score - entry.allowed) <= 6) {
     life.rivals[entry.opponent] = (life.rivals[entry.opponent] ?? 0) + 1;
   }
@@ -333,6 +437,17 @@ function sendMessage(career, command) {
 export function lifeCommand(career, command, recruiting) {
   const { life, status } = career;
   const { type, id, value, venue } = command;
+  if (type === 'management') {
+    life.management = id;
+    life.priority ??= 'none';
+    life.advancement ??= null;
+    return;
+  }
+  if (type === 'priority') {
+    if (!life.management) life.management = 'balanced';
+    life.priority = id;
+    return;
+  }
   if (type === 'life-choice') return resolveGate(career, id);
   if (dayGate(life) && ['activity', 'drill', 'advance-life'].includes(type)) throw new CareerError('Resolve today’s important event first.');
   if (type === 'advance-life') {
@@ -444,6 +559,7 @@ export function lifeView(career, colleges) {
   return {
     ...life, date: now, age, goalMet, remaining, injuryRisk: risk(life),
     calendarBlocked: basketballDate(career) === life.day,
+    preseason: preseasonSession(life), nextPreseason: nextPreseason(life),
     nextBasketballEvent: basketballDate(career) == null ? null : dateLabel(basketballDate(career)),
     nextGame: next == null ? null : dateLabel(next), nextExam: exam == null ? null : dateLabel(exam), obligations,
     decision: lifeDecision(career), events: life.entries.slice(-20).reverse(), messages: life.messages.slice(-25).reverse(),

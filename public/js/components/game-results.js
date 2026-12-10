@@ -61,7 +61,14 @@ export function renderGame(container, game) {
     element('p', `Player of the game · ${game.playerOfGame.name}`, 'game-meta'),
     element('p', `${game.rules.label} · Seed ${game.seed}`, 'game-meta'));
 
-  container.replaceChildren(scoreboard,
+  const log = game.plays?.length ? document.createElement('details') : null;
+  if (log) {
+    const feed = element('ol', undefined, 'play-feed');
+    for (const row of game.plays) feed.append(element('li',
+      `${row.period} ${minutes(row.remaining)} · ${row.text} · ${row.away}–${row.home}`));
+    log.append(element('summary', 'Play-by-play'), feed);
+  }
+  container.replaceChildren(scoreboard, ...(log ? [log] : []),
     tablePanel('Period scoring', ['Team', ...game.periods.map(({ label }) => label), 'Final'], [
       [game.away.name, ...game.periods.map(({ away }) => away), game.away.points],
       [game.home.name, ...game.periods.map(({ home }) => home), game.home.points],

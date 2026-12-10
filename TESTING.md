@@ -94,3 +94,19 @@ The full suite passed 23 tests on Node.js 22.22.0. The added tests covered discr
 A separate seeded version 4 career completed four 22-game seasons and graduated with 24 modeled credits on April 24, 2030. It resolved 20 personal events, logged 777 school days, completed 180 recurring free-throw workouts and earned one signature skill. The completed save replayed identically.
 
 Headless Chrome passed at 1440 and 320 CSS pixels. It verified version 4 creation, daily time use, both interactive drills, coach messaging and inbox, an exam stop, save resumption, and a subsequent family check-in. Live Vercel was not checked.
+
+## Gameplay integration and dashboard overhaul
+
+The complete suite passed 26 tests on Node.js 22.22.0. It covered deterministic routine advancement and old-save behavior, actual game outcomes for rested and fatigued builds, chemistry effects, coach relationships and lineup selection, academics and recruiting eligibility, the recruiting contribution of AAU evidence, affordable travel alternatives, and trace reconciliation against the simulator. The earlier 3,600-game balance suite also passed.
+
+Controlled samples compared the same 100 seeds per condition. The fresh player shot 39.5% and averaged 3.6 points. The fatigued player shot 34.0% and averaged 0.8 points. The chemistry comparison produced 13.8 and 14.5 team assists per game at the two starting chemistry levels. These are controlled results for the tested build and opponents.
+
+A seeded headless Chrome walkthrough started an ordinary floor general at Marion P. Thomas Charter. It set a catch-and-shoot priority, completed 21 automated prep workouts and raised three-point shooting from 61 to 65. Calendar jumps stopped for a family check-in, an exam checkpoint and the varsity rotation evaluation. The coach recognized the competitive reps and the player made the opening lineup. The browser resumed a paused game from the homepage with its score, clock and possession feed intact.
+
+| Interactive game | Team result | Player minutes | Player points | Carry-in fatigue |
+| --- | --- | ---: | ---: | ---: |
+| Barringer | 62–53 win | 22 | 0 | 0 |
+| University High School | 66–80 loss | 22 | 0 | 0 |
+| Technology High School | 60–47 win | 23 | 0 | 4 |
+
+The final game followed two game-day workouts. The coach reviewed five assists and three turnovers. The player remained an unknown, unranked prospect, with visibility rising from 6 to 8. This walkthrough illustrates carry-in fatigue and the value of playmaking. The controlled samples establish the observed performance difference. The four-section layout fit 1440- and 320-pixel browser widths. Live Vercel was not checked.

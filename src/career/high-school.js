@@ -348,11 +348,17 @@ function startGame(career, interactive) {
   const home = fixture.home.id === userTeam.id ? userTeam : fixture.home;
   const away = fixture.away.id === userTeam.id ? userTeam : fixture.away;
   const seed = getSeed(career, 1);
+  const trace = Boolean(career.life?.management) && (interactive || !career.life.collectAdvances);
+  if (career.life?.management) {
+    const user = userTeam.roster.find(({ id }) => id === playerId);
+    career.life.preGame = { fatigue: Math.round(user?.fatigue ?? 0), energy: Math.round(career.life.energy),
+      trust: career.status.trust, role: user?.roleLabel ?? 'Unavailable' };
+  }
   if (!interactive || career.status.academics < academicMin || career.life?.injury) {
-    completeGame(career, simulateGame(home, away, { level, seed }));
+    completeGame(career, simulateGame(home, away, { level, seed, trace }));
     return;
   }
-  career.active = runGame(home, away, { level, seed, moments: createMoments(playerId, userTeam.id) });
+  career.active = runGame(home, away, { level, seed, trace, moments: createMoments(playerId, userTeam.id) });
   const result = career.active.next();
   if (result.done) completeGame(career, result.value);
   else career.moment = result.value;
@@ -448,7 +454,7 @@ function advance(career, command) {
     resolveCareerMoment(career, command.id, completeGame);
     return;
   }
-  if (career.life && ['life-choice', 'activity', 'drill', 'routine', 'habit', 'message', 'relationship', 'finance', 'gear', 'post', 'advance-life'].includes(command.type)) {
+  if (career.life && ['life-choice', 'activity', 'drill', 'routine', 'habit', 'message', 'relationship', 'finance', 'gear', 'post', 'advance-life', 'management', 'priority'].includes(command.type)) {
     lifeCommand(career, command, command.type === 'message' && command.id === 'recruiter' ? recruiting(career).colleges : null);
     return;
   }
@@ -474,6 +480,19 @@ function advance(career, command) {
       applyBuildCeilings(career.player);
     }
     career.history.push({ title: decision.title, detail: choice.label, changes });
+    if (career.life?.management) {
+      const outcomes = {
+        shooting: 'You spent the session on jump-shot mechanics and carried some fatigue into the rest of the day.',
+        film: 'Coach saw you work through your assignments. That preparation helps build trust for future rotation decisions.',
+        teammates: 'Your reps with the second unit helped build passing familiarity and chemistry.',
+        study: 'Your schoolwork strengthened your eligibility buffer.',
+        family: 'Studying at home helped both your grades and morale.',
+        workout: 'Extra court work helped your handle and left less room for schoolwork.',
+        recover: 'A lighter workload gives you a better chance to enter the next game fresh.',
+      };
+      career.life.latestActivity = { title: decision.title,
+        detail: outcomes[choice.id] ?? changes[0] ?? choice.label, date: dateLabel(career.life.day) };
+    }
     if (career.phase === 'signing') {
       if (choice.id !== 'finish-schoolwork') career.phase = 'complete';
     }
@@ -486,7 +505,13 @@ function advance(career, command) {
   }
   career.lastMoment = null;
   if (command.type === 'bulk') {
-    do { startGame(career, false); } while (!pending(career) && career.phase !== 'complete' && !(career.life && lifeDecision(career)));
+    const life = career.life;
+    if (life?.management) {
+      life.collectAdvances = true;
+      life.advancement = null;
+    }
+    do { startGame(career, false); } while (!pending(career) && career.phase !== 'complete' && !(life && lifeDecision(career)));
+    if (life?.management) life.collectAdvances = false;
   } else if (['full', 'interactive'].includes(command.type)) startGame(career, command.type === 'interactive');
   else throw new CareerError('Choose a simulation option for the upcoming game.');
 }
@@ -536,6 +561,12 @@ export function replayHighSchool(profile, commands, legacy) {
   const own = roster.find(({ id }) => id === playerId);
   return {
     ...(career.life && { life: lifeView(career, colleges) }),
+    objective: status.academics < 55 ? { title: 'Protect your eligibility', detail: 'Build an academic buffer with homework or tutoring before the next checkpoint.' } :
+      career.phase === 'summer' ? { title: 'Use the offseason to develop', detail: 'Choose training, rest or competition around what your scouting profile needs.' } :
+      career.phase === 'complete' ? null : own?.starter ? (rank.rank == null ?
+        { title: 'Earn an evaluation', detail: 'Build a sample of efficient play and seek stronger competition through showcases or summer basketball.' } :
+        { title: 'Sustain your varsity role', detail: 'Keep contributing while protecting your readiness for the next matchup.' }) :
+        { title: 'Earn regular rotation minutes', detail: 'Use preseason reps, film and efficient decisions to build a case with your coach.' },
     school: school.name, schoolInfo: { state: school.state, city: school.city, track: school.track, prestige: school.prestige, coaching: school.coaching, exposure: school.exposure },
     player: { name: player.name, age: player.age, position: player.primaryPosition, archetype: player.archetype,
       overall: rank.overall, attributes: player.attributes, ...(career.expanded && {

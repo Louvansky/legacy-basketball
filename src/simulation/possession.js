@@ -81,7 +81,8 @@ function action(attack, defense, rules, period, random, choice) {
   const handler = onBall || pass ? user : random() < 0.63 ? distributor : shooter;
   const h = handler.player.attributes;
   const pressure = defense.lineup[attack.lineup.indexOf(handler)];
-  const perimeterDefense = pressure.player.attributes.perimeterDefense;
+  const perimeterDefense = pressure.player.attributes.perimeterDefense -
+    (pressure.player.integrated ? pressure.fatigue * .08 : 0);
   const turnover = clamp(0.142 + (perimeterDefense - (h.handling + h.passing + h.iq) / 3) * 0.0026 +
     handler.fatigue * 0.0012 - execution * 0.4 +
     (aggressive && pressure === guarding ? 0.055 : 0) +
@@ -94,9 +95,13 @@ function action(attack, defense, rules, period, random, choice) {
 
   // A created look can be converted into an assist only if the shot is made.
   const passer = onBall || distributor === shooter ? null : distributor;
-  const passQuality = passer ? passer.player.attributes.passing - passer.fatigue * 0.25 : 0;
+  const passQuality = passer ? passer.player.attributes.passing - passer.fatigue * 0.25 +
+    (attack.team.integrated ? (attack.team.chemistry - 64) * .12 : 0) : 0;
   const assisted = Boolean(passer && random() < clamp(0.72 + (passQuality - 70) * 0.006 + (three ? 0.1 : 0), 0.38, 0.94));
-  const shotDefense = atRim ? d.interiorDefense : d.perimeterDefense;
+  const shotDefense = (atRim ? d.interiorDefense : d.perimeterDefense) -
+    (defender.player.integrated ? defender.fatigue * .055 : 0);
+  const speedGap = a.speed - d.speed - (shooter.player.integrated ? shooter.fatigue * .12 : 0) +
+    (defender.player.integrated ? defender.fatigue * .10 : 0);
   const physical = shooter.player.physicalModel || defender.player.physicalModel;
   const shootingReach = shooter.player.wingspan ?? shooter.player.height + 3;
   const defensiveReach = defender.player.wingspan ?? defender.player.height + 3;
@@ -107,11 +112,11 @@ function action(attack, defense, rules, period, random, choice) {
     (shooter.player.chemistry - 70) * 0.0005 - shooter.fatigue * 0.0019 + defender.fatigue * 0.0012 +
     execution + attack.shootingForm + shooter.form + (rules.shotModifier ?? 0) + reachGap * (atRim ? 0.0026 : 0.0013) +
     (assisted ? 0.02 + (passQuality - 70) * 0.0013 + (pass ? 0.025 : 0) : -0.016) +
-    (drive ? (a.speed - d.speed) * 0.0017 : 0) - (contain && defender === guarding ? 0.038 : 0) -
+    (drive ? speedGap * 0.0017 : 0) - (contain && defender === guarding ? 0.038 : 0) -
     (forceContact ? 0.045 : 0), 0.14, 0.81);
 
   const shootingFoul = random() < clamp((atRim ? 0.13 : three ? 0.021 : 0.06) +
-    (a.speed - d.speed) * 0.0007 + defender.fatigue * 0.0005 +
+    speedGap * 0.0007 + defender.fatigue * 0.0005 +
     (forceContact ? 0.11 + (a.strength - d.strength) * 0.0012 : 0) +
     (defender === guarding ? aggressive ? 0.065 : contain ? -0.045 : 0 : 0), contain ? 0.006 : 0.012, forceContact || aggressive ? 0.35 : 0.22);
   const commonFoul = !shootingFoul && random() < 0.065;

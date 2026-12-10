@@ -2,6 +2,7 @@ import { archetypesFor, buildRatings, schoolProjection } from '../../public/js/p
 import { clamp, seededRandom } from '../simulation/random.js';
 import { simulateGame } from '../simulation/game.js';
 import { overallRating } from '../simulation/player.js';
+import { payTravel, travelCost } from './life/index.js';
 import { matchTeam, playerId, SCHOOLS } from './season.js';
 
 export const summerStages = ['training', 'transfer', 'aau', 'camp', 'recruiting'];
@@ -116,9 +117,16 @@ export function summerDecision(career, rank, recruiting) {
       options: [
         option('skip-aau', 'Skip summer competition', 'Rest instead of trying out. You give up live-game exposure.',
           () => { status.fatigue -= 12; career.aau.push({ year, circuit: 'Skipped', games: [] }); return 'Recovery gained. No AAU appearances.'; }),
-        ...paths.map(([id, circuit, cutoff]) => option(id, `Try out · ${circuit}`,
-          'Tryouts depend on rating, stamina and roster competition. A qualifying player plays two showcase games.',
-          () => playSummer(career, rank, circuit, cutoff, id))),
+        ...paths.flatMap(([id, circuit, cutoff]) => {
+          const cost = travelCost(career, cutoff <= 60 ? 8 : 20);
+          if (cost > (career.life?.cash ?? 0)) return [];
+          return [option(id, `Try out · ${circuit}`,
+            `Tryouts depend on rating, readiness and roster competition. A qualifying player plays two showcase games.${cost ? ` Travel costs $${cost}.` : ''}`,
+            () => {
+              payTravel(career, 'AAU tryout transportation', cost);
+              return playSummer(career, rank, circuit, cutoff, id);
+            })];
+        }),
       ],
     };
   }
@@ -127,17 +135,25 @@ export function summerDecision(career, rank, recruiting) {
     const name = career.expanded ? national ? (year % 2 ? 'NBPA Top 100 Camp' : 'Nike Elite 100') :
       rank.evaluation.visibility >= 25 ? 'College elite camp' : 'Local exposure camp' :
       national ? 'National prospect camp' : 'Regional development camp';
+    const cost = travelCost(career, national ? 22 : 8);
+    const affordable = cost <= (career.life?.cash ?? 0);
     return {
       title: career.expanded ? `${name} invitation` : national ? 'National prospect camp invitation' : 'Regional development camp invitation',
       situation: national ? 'Your simulated ranking and exposure earned an invitation.' :
         'You have a development invitation from the regional coaching network.',
       options: [
-        option('attend-camp', 'Attend camp', 'Gain visibility and skill feedback. Camp uses up energy.',
+        ...(affordable ? [option('attend-camp', 'Attend camp',
+          `Gain visibility and skill feedback. Camp uses up energy.${cost ? ` Travel costs $${cost}.` : ''}`,
           () => {
+            payTravel(career, 'Camp transportation', cost);
             status.fatigue += 14; status.exposure += national ? 10 : 4; improve(player, 'iq', 2);
             career.camps.push({ year, name, type: 'Development camp', attended: true });
             return 'Camp added basketball IQ and exposure, at the cost of fatigue.';
-          }),
+          })] : [option('local-clinic', 'Choose the local clinic', 'Use a free local session for development with less national exposure.', () => {
+            improve(player, 'iq', 1); status.fatigue += 5;
+            career.camps.push({ year, name: 'Local development clinic', type: 'Development camp', attended: true });
+            return 'Worked on team reads at a free local clinic.';
+          })]),
         option('skip-camp', 'Decline and recover', 'Save energy for preseason instead of taking the exposure opportunity.',
           () => { status.fatigue -= 10; career.camps.push({ year, name, type: 'Development camp', attended: false }); return 'Camp declined. Fatigue reduced.'; }),
       ],

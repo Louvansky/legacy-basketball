@@ -4,7 +4,7 @@ const dayMs = 86400000;
 export const epoch = (year) => Date.UTC(2026 + year, 8, 1) / dayMs;
 export const dateLabel = (day) => new Date(day * dayMs).toISOString().slice(0, 10);
 export const weekday = (day) => new Date(day * dayMs).getUTCDay();
-const schoolYear = (life) => life.day - epoch(life.year);
+export const schoolYear = (life) => life.day - epoch(life.year);
 
 export function fixtureDay(career) {
   if (career.phase === 'regular') return epoch(career.year) + 87 + career.week * 4;
@@ -21,12 +21,35 @@ export function basketballDate(career) {
   return fixtureDay(career);
 }
 
+const preseason = {
+  8: { name: 'Open gym', activity: 'pickup' },
+  36: { name: 'Team conditioning', activity: 'conditioning' },
+  63: { name: 'Preseason film session', activity: 'film' },
+  79: { name: 'Varsity rotation evaluation', decision: true },
+};
+
+export function preseasonSession(life, day = life.day) {
+  return life.management ? preseason[day - epoch(life.year)] : null;
+}
+
+export function nextPreseason(life) {
+  if (!life.management) return null;
+  const next = Object.keys(preseason).map(Number).find((offset) => {
+    const day = epoch(life.year) + offset;
+    const activity = preseason[offset].activity;
+    return day >= life.day && !life.resolved.includes(day) &&
+      !life.entries.some((entry) => entry.day === day && entry.id === activity);
+  });
+  return next === undefined ? null : { ...preseason[next], date: dateLabel(epoch(life.year) + next) };
+}
+
 export function dailyPlan(career) {
   const { life } = career;
   const day = weekday(life.day);
   const school = day >= 1 && day <= 5 && schoolYear(life) < 285;
   const game = fixtureDay(career) === life.day && !life.playedToday;
-  const practice = !game && school && [1, 3, 4].includes(day) && ['regular', 'semifinal', 'final', 'sectional'].includes(career.phase);
+  const session = preseasonSession(life);
+  const practice = !session && !game && school && [1, 3, 4].includes(day) && ['regular', 'semifinal', 'final', 'sectional'].includes(career.phase);
   const free = (school ? 210 : 330) - (game || life.playedToday ? 105 : practice ? 75 : 0);
   const obligations = [
     ...(school ? [{ time: '08:00–15:00', label: 'School' }] : []),
@@ -39,7 +62,10 @@ export function dailyPlan(career) {
 export function dayGate(life) {
   const offset = schoolYear(life);
   if (life.resolved.includes(life.day)) return null;
-  if ([24, 70, 144, 210].includes(offset)) return 'exam';
+  if (preseasonSession(life)?.decision) return 'rotation';
+  if ([24, 70, 144, 210].includes(offset)) {
+    if (!life.management || offset === 144 || life.backlog >= 9 || life.management === 'full') return 'exam';
+  }
   if (offset === 42) return life.contacts.family.bond >= 52 ? 'family' : 'check-in';
   return null;
 }
@@ -77,6 +103,14 @@ export function finishDay(career) {
   if (schoolYear(life) % 13 === 0) {
     for (const contact of Object.values(life.contacts)) {
       if (contact.last && life.day - contact.last > 30) contact.bond = Math.max(20, contact.bond - 2);
+    }
+  }
+  if (life.management) {
+    if (life.happiness < 45 && life.stress >= 60 && weekday(life.day) === 0) {
+      career.status.morale = clamp(career.status.morale - 2, 0, 100);
+    }
+    if (life.happiness >= 65 && life.contacts.family.bond >= 65 && weekday(life.day) === 0) {
+      life.stress = clamp(life.stress - 3, 0, 100);
     }
   }
   life.day++;

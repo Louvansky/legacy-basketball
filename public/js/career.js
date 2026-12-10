@@ -1,4 +1,5 @@
 import { element, renderGame, tablePanel } from './components/game-results.js';
+import { actionButton, shortDate } from './components/career-home.js';
 import { showTabs } from './components/career-dashboard.js';
 import { readSaves, writeSaves } from './saves.js';
 
@@ -72,6 +73,14 @@ function renderAction(career) {
       element('p', `Matchup: ${moment.matchup.name} · ${moment.matchup.overall} OVR · ${moment.matchup.position} · ${moment.matchup.perimeterDefense} perimeter defense · ${moment.matchup.finishing} finishing`),
       element('p', `${moment.player.points} PTS · ${moment.player.fieldGoalsMade}/${moment.player.fieldGoalsAttempted} FG · ${moment.player.fouls} fouls · ${moment.player.fatigue} fatigue`),
       choices(moment.options, 'moment'));
+    if (moment.plays?.length) {
+      const detail = element('details');
+      const feed = element('ol', undefined, 'play-feed');
+      for (const play of moment.plays) feed.append(element('li',
+        `${play.period} ${clockText(play.remaining)} · ${play.text} · ${play.away}–${play.home}`));
+      detail.append(element('summary', 'Recent possessions'), feed);
+      panel.append(detail);
+    }
   } else if (decision) {
     panel.append(element('h2', decision.title), element('p', decision.situation), choices(decision.options, personal ? 'life-choice' : 'decision'));
   } else if (finish) {
@@ -101,6 +110,25 @@ function renderAction(career) {
       panel.append(element('p', 'Carry over your player, stats and timeline into a new save. Your original save stays available.'),
         label, button);
     }
+  } else if (career.life?.management && career.life.date < career.life.nextGame) {
+    const { life } = career;
+    const activity = life.preseason?.activity;
+    const eligible = activity && !life.trainingAvailability[activity] &&
+      !life.events.some((event) => event.id === activity && event.date === life.date);
+    const next = [
+      ...(life.nextPreseason ? [{ date: life.nextPreseason.date, label: life.nextPreseason.name }] : []),
+      ...(life.nextExam ? [{ date: life.nextExam, label: 'Academic checkpoint' }] : []),
+      { date: life.nextGame, label: upcoming.label },
+    ].sort((a, b) => a.date.localeCompare(b.date))[0];
+    panel.append(element('p', 'On the calendar', 'status'),
+      element('h2', eligible ? life.preseason.name : next.label),
+      element('p', eligible ? 'Join today’s preseason development session.' :
+        `${shortDate(next.date)} · ${next.label === upcoming.label ? `${upcoming.away} at ${upcoming.home}` : 'Your routine continues until a decision is needed.'}`));
+    const controls = element('div', undefined, 'life-buttons');
+    if (eligible) controls.append(actionButton('Join session', () => submit({ type: 'activity', id: activity, venue: 'school' }), 'button'));
+    controls.append(actionButton('Go to game day', () => submit({ type: 'advance-life', id: 'game' })),
+      actionButton('Simulate to next decision', () => submit({ type: 'bulk' })));
+    panel.append(controls);
   } else {
     panel.append(element('h2', upcoming.label), element('p', `${upcoming.away} at ${upcoming.home}`));
     if (upcoming.opponentRank) panel.append(element('p', `Opponent: #${upcoming.opponentRank} ${upcoming.opponent} in the simulated team rankings.`, 'game-meta'));
@@ -138,6 +166,7 @@ function renderReport(career) {
 
 function render(career) {
   setup.hidden = true;
+  document.querySelector('main.career').classList.add('career-active');
   const panel = element('div', undefined, 'lab-panel');
   const grid = element('dl', undefined, 'career-status-grid');
   for (const [key, label] of Object.entries(metrics)) {
@@ -191,14 +220,15 @@ async function show(current, resume = false) {
 async function submit(command) {
   if (busy) return;
   busy = true;
-  const controls = action.querySelectorAll('button:not(:disabled)');
+  const controls = document.querySelectorAll('#career-workspace button:not(:disabled), #phone-content button:not(:disabled)');
   for (const control of controls) control.disabled = true;
   status.textContent = 'Advancing career…';
   try {
     await show({ ...save, updatedAt: new Date().toISOString(), state: {
       ...save.state, commands: [...save.state.commands, command],
     } });
-    const anchor = ['full', 'interactive', 'bulk', 'moment', 'decision', 'advance-life', 'life-choice'].includes(command.type) ?
+    const dialog = document.querySelector('#career-phone');
+    const anchor = dialog.open ? dialog.querySelector('button') : ['full', 'interactive', 'bulk', 'moment', 'decision', 'advance-life', 'life-choice'].includes(command.type) && !action.hidden ?
       action.querySelector('h2') : report.querySelector('h2');
     anchor?.setAttribute('tabindex', '-1');
     anchor?.focus();

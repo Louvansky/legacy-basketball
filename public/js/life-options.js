@@ -69,3 +69,9 @@ export function validateLife(setup) {
   return Boolean(setup && BACKGROUNDS.includes(setup.background) && PERSONALITIES.includes(setup.personality) &&
     GOALS.includes(setup.goal) && typeof setup.romance === 'boolean' && Number.isInteger(setup.jersey) && setup.jersey >= 0 && setup.jersey <= 99);
 }
+
+export const MANAGEMENT = {
+  basketball: 'Basketball focused',
+  balanced: 'Balanced',
+  full: 'Full life simulation',
+};

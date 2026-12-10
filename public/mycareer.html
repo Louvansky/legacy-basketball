@@ -15,7 +15,7 @@
   <header class="site-header">
     <nav class="shell navigation" aria-label="Main navigation">
       <a class="brand" href="/"><strong>LEGACY</strong> <span>BASKETBALL</span></a>
-      <div class="nav-links"><a href="/#continue">Saved games</a><a href="/simulation-lab.html">Simulation Lab</a></div>
+      <div class="nav-links"><a href="/#continue">Saved games</a><a href="/simulation-lab.html">Simulation Lab</a><button id="phone-trigger" type="button" hidden aria-haspopup="dialog"><span aria-hidden="true">▯</span> Phone</button></div>
     </nav>
   </header>
   <main class="shell lab career" id="main">
@@ -28,10 +28,17 @@
     </section>
     <p id="career-status" class="lab-status" role="status"></p>
     <section id="career-profile"></section>
-    <section id="career-action"></section>
-    <nav id="career-nav" aria-label="Career dashboard" hidden></nav>
-    <section id="career-report"></section>
+    <nav id="career-nav" aria-label="MyCareer sections" hidden></nav>
+    <nav id="career-subnav" aria-label="Current section" hidden></nav>
+    <div id="career-workspace">
+      <section id="career-action"></section>
+      <section id="career-report"></section>
+    </div>
     <details id="career-box" hidden><summary>Latest game box score</summary><div></div></details>
+    <dialog id="career-phone" aria-labelledby="phone-title">
+      <header class="phone-header"><h2 id="phone-title">Phone</h2><form method="dialog"><button type="submit">Close phone</button></form></header>
+      <div id="phone-content"></div>
+    </dialog>
     <noscript><p>Enable JavaScript to play MyCareer.</p></noscript>
   </main>
   <footer class="shell site-footer">LEGACY Basketball</footer>

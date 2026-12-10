@@ -1,15 +1,22 @@
-import { lifePanels } from './life-dashboard.js';
+import { actionButton, homeBriefing } from './career-home.js';
+import { lifePanels, phone } from './life-dashboard.js';
 import { ATTRIBUTE_LABELS, formatHeight } from '../player-build.js';
 import { element, renderGame, tablePanel } from './game-results.js';
 
 const navigation = document.querySelector('#career-nav');
-const TABS = [
-  ['overview', 'Career overview', '⌂'], ['schedule', 'Schedule', '▦'], ['training', 'Training', '◇'],
-  ['recruiting', 'Recruiting', '◎'], ['rankings', 'Rankings', '☆'], ['roster', 'Team roster', '♟'],
-  ['statistics', 'Statistics', '▥'], ['academics', 'Academics', '▤'], ['transfers', 'Transfers', '⇆'],
-  ['aau', 'AAU', '○'], ['camps', 'Camps and showcases', '✦'], ['news', 'News', '▣'], ['history', 'Career history', '↺'],
+const subnav = document.querySelector('#career-subnav');
+const workout = ['development', 'Development'];
+const GROUPS = [
+  ['home', 'Home', []],
+  ['basketball', 'Basketball', [['games', 'Game day'], ['schedule', 'Schedule'], ['roster', 'Roster'],
+    ['statistics', 'Stats'], workout, ['summer', 'Summer basketball']]],
+  ['life', 'My Life', [['daily', 'Today'], ['academics', 'Academics'], ['wellness', 'Health'], ['relationships', 'Relationships'],
+    ['finances', 'Finances'], ['preferences', 'Routines & settings']]],
+  ['career', 'Career', [['recruiting', 'Recruiting'], ['rankings', 'Rankings'], ['transfers', 'Transfers'],
+    ['profile', 'Player profile'], ['history', 'History'], ['news', 'News']]],
 ];
-let current = 'overview';
+let current = 'home';
+let group = 'home';
 
 function panel(title, description) {
   const group = element('section', undefined, 'lab-panel');
@@ -50,18 +57,19 @@ function archive(career) {
     career.archives.map((row) => [row.year, row.school, row.wins, row.appearances, row.stats.points, row.result]));
 }
 
-function dashboard(career) {
+function dashboard(career, tab = current) {
   const { status, schoolInfo, news } = career;
   const rankLabel = (rank) => rank == null ? 'Unranked' : `#${rank}`;
-  switch (current) {
-    case 'overview': return [
+  switch (tab) {
+    case 'profile': return [
       panel('Program overview', `${schoolInfo.city}, ${schoolInfo.state} · ${schoolInfo.track} · Prestige ${schoolInfo.prestige} · Coaching ${schoolInfo.coaching} · Program exposure ${schoolInfo.exposure}`),
       ...(career.schoolFacts ? [panel('School profile', [career.schoolFacts.type, career.schoolFacts.county + ' County', career.schoolFacts.conference,
         career.schoolFacts.classification].filter(Boolean).join(' · ')),
         ...(career.schoolHistory ? [panel('Simulated school legacy', `${career.schoolHistory.championships} tournament titles · ${career.schoolHistory.schoolScoring} season scoring record · ${career.schoolHistory.divisionOne} tracked Division I commitment`)] : [])] : []),
       ...(career.life ? [panel('Life today', `${career.life.date} · Energy ${Math.round(career.life.energy)}/100 · Stress ${career.life.stress}/100 · ${career.life.remaining} discretionary minutes`)] : []),
       panel('Current role', `${career.role} · Coach trust ${status.trust}/100 · Team chemistry ${status.chemistry}/100 · Morale ${status.morale}/100`),
-      feed('Around the nation', news.slice(-4).reverse(), 'Results appear after the first round of games.'),
+      panel('Player profile', `${career.player.name} · ${career.player.position} · ${career.player.archetype} · ${career.player.overall} OVR`),
+      ...(!career.life ? dashboard(career, 'training') : []),
     ];
     case 'schedule': return [
       tablePanel('Season schedule', ['Round', 'Matchup', 'Status'], career.calendar.map((row) =>
@@ -146,6 +154,7 @@ function dashboard(career) {
       panel('Transfer window', 'Transfer interest is evaluated after each of the first three seasons. Compare school, program ratings, position competition, geography and your relationship reset in the offseason decision.'),
       feed('Transfer history', career.history.filter(({ title }) => title === 'Summer transfer window').reverse(), 'No transfer decisions yet.'),
     ];
+    case 'summer': return [...dashboard(career, 'aau'), ...dashboard(career, 'camps')];
     case 'aau': return [
       panel('Summer circuits', 'Club rosters, outcomes and schedules are fictional, including those modeled on recognizable circuits.'),
       feed('AAU history', career.aau.map((entry) => ({
@@ -165,25 +174,51 @@ function dashboard(career) {
 }
 
 export function showTabs(career, report, box, submit) {
-  const tabs = career.life ? [TABS[0], ['daily', 'Daily life', '◷'], ['development', 'Development center', '◇'],
-    ['phone', 'Phone', '▣'], ...TABS.slice(1)] : TABS;
-  if (!tabs.some(([id]) => id === current)) current = 'overview';
+  const workspace = document.querySelector('#career-workspace');
+  const action = document.querySelector('#career-action');
+  const trigger = document.querySelector('#phone-trigger');
+  const dialog = document.querySelector('#career-phone');
+  const phoneContent = document.querySelector('#phone-content');
   navigation.hidden = false;
-  function update() {
-    const life = career.life && lifePanels(current, career, submit);
-    report.replaceChildren(...(life ?? dashboard(career)));
-    box.hidden = !(current === 'statistics' && career.lastGame);
-    if (!box.hidden) renderGame(box.querySelector('div'), career.lastGame);
-    [...navigation.children].forEach((button, index) => button.setAttribute('aria-pressed', String(tabs[index][0] === current)));
+  trigger.hidden = !career.life;
+  if (career.life) {
+    trigger.onclick = () => {
+      phoneContent.replaceChildren(...phone(career, submit));
+      dialog.showModal();
+    };
+    if (dialog.open) phoneContent.replaceChildren(...phone(career, submit));
   }
-  navigation.replaceChildren(...tabs.map(([id, label, symbol]) => {
-    const button = element('button');
-    button.type = 'button';
-    const icon = element('span', symbol);
-    icon.setAttribute('aria-hidden', 'true');
-    button.append(icon, element('span', label));
-    button.addEventListener('click', () => { current = id; update(); });
-    return button;
+  const groups = GROUPS.map(([id, label, tabs]) =>
+    [id, label, tabs.filter(([tab]) => career.life || !['daily', 'wellness', 'relationships', 'finances', 'preferences', 'development'].includes(tab))]);
+  function update() {
+    const briefing = current === 'home';
+    action.hidden = !(briefing || current === 'games');
+    workspace.classList.toggle('has-briefing', briefing);
+    const cards = briefing ? homeBriefing(career, navigate) : current === 'games' ?
+      [panel('Matchup', career.upcoming ? `${career.upcoming.away} at ${career.upcoming.home}` : 'Focus on your next career decision.')] :
+        (career.life && lifePanels(current, career, submit)) || dashboard(career);
+    report.replaceChildren(...(cards ?? []));
+    box.hidden = !(['games', 'statistics'].includes(current) && career.lastGame);
+    if (!box.hidden) renderGame(box.querySelector('div'), career.lastGame);
+    for (const control of navigation.children) control.setAttribute('aria-pressed', String(control.dataset.section === group));
+    const secondary = groups.find(([id]) => id === group)[2];
+    subnav.hidden = !secondary.length;
+    subnav.replaceChildren(...secondary.map(([id, label]) => {
+      const control = actionButton(label, () => navigate(group, id));
+      control.setAttribute('aria-pressed', String(current === id));
+      return control;
+    }));
+  }
+  function navigate(section, destination) {
+    group = section;
+    current = destination ?? groups.find(([id]) => id === section)[2][0]?.[0] ?? 'home';
+    update();
+  }
+  navigation.replaceChildren(...groups.map(([id, label]) => {
+    const control = actionButton(label, () => navigate(id));
+    control.dataset.section = id;
+    return control;
   }));
-  update();
+  if (!career.life && group === 'life') navigate('life', 'academics');
+  else update();
 }
